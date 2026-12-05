@@ -1,5 +1,5 @@
 #!/usr/bin/env perl
-# mysqltuner.pl - Version 2.9.4
+# mysqltuner.pl - Version 2.9.5
 # High Performance MySQL Tuning Script
 # Copyright (C) 2015-2026 Jean-Marie Renouard - jmrenouard@gmail.com
 # Copyright (C) 2006-2026 Major Hayden - major@mhtx.net
@@ -71,10 +71,11 @@ sub _format_sql_setting_value;
 our $is_win = $^O eq 'MSWin32';
 
 # Set up a few variables for use in the script
-our $tunerversion = "2.9.4";
+our $tunerversion = "2.9.5";
 our ( @adjvars, @generalrec, @modeling, @sysrec, @secrec );
 our ( %result, %myvar, %real_vars, %mystat, %mycalc, %myrepl, %myreplicas,
     $dummyselect );
+our ( $last_sql_rc, $last_sql_error );
 our %exported_manifest;
 our (
     $tuner_start_time, $current_section_name, $current_section_start,
@@ -1008,6 +1009,37 @@ sub _subroutine_to_category {
     return 'General';
 }
 
+sub _normalize_indicator_label {
+    my ( $type, $snippet, $is_commented ) = @_;
+    return '' if $is_commented;
+    return '' unless defined $type && defined $snippet;
+    return '' if $type eq 'rec';
+
+    if ( $snippet =~
+        /^\s*\(?\s*(?:sprintf\s*\(\s*)?(['"])((?:\\.|(?!\1).)+)\1/s )
+    {
+        my $msg = $2;
+        $msg =~ s/\\(['"\\])/$1/g;
+        $msg =~ s/\\[nt]/ /g;
+        $msg =~ s/`/'/g;
+        $msg =~ s/\s+/ /g;
+        $msg =~ s/^\s+|\s+$//g;
+        $msg =~ s/^\+--\s*//;
+        $msg =~ s/^\s+|\s+$//g;
+
+        return '' unless length($msg) >= 12;
+        return '' unless $msg =~ /[A-Za-z]{2,}.*\s+.*[A-Za-z]{2,}/;
+        return '' if $msg =~ /^%[-0-9.]*[sdfx]/;
+        return '' if $msg =~ /^\$\w+\s*$/;
+        return ''
+          if $msg =~
+/(?:sprintf\s*\(|#"Skip|them for now|\{\s*$|^\s*\$[A-Za-z_][A-Za-z0-9_\[\]\{\}'"]*\s*$)/;
+        return $msg;
+    }
+
+    return '';
+}
+
 sub get_indicator_export_data {
     my $file = __FILE__;
     if ( !defined $file || !-f $file ) {
@@ -1062,6 +1094,13 @@ sub get_indicator_export_data {
         {
             my $func = $1;
             my $p    = pos($code);
+
+            my $line_start = rindex( $code, "\n", $p - length($func) );
+            $line_start = ( $line_start < 0 ) ? 0 : $line_start + 1;
+            my $before_match =
+              substr( $code, $line_start,
+                ( $p - length($func) ) - $line_start );
+            my $is_commented = ( $before_match =~ /^\s*#/ ) ? 1 : 0;
 
             while ($sub_idx < $#sub_positions
                 && $sub_positions[ $sub_idx + 1 ][0] <= $p )
@@ -1122,10 +1161,14 @@ sub get_indicator_export_data {
             $desc =~ s/['"]\s*\.\s*['"]//g;
             $desc =~ s/\s+/ /g;
 
+            my $clean_label =
+              _normalize_indicator_label( $type, substr( $code, $p, 1000 ),
+                $is_commented );
+
             my $category = _subroutine_to_category( $sub_name, $cat_hint );
 
-            if ( length($desc) && exists $diag_names{$type} ) {
-                $diag_names{$type}{$desc} = 1;
+            if ( length($clean_label) && exists $diag_names{$type} ) {
+                $diag_names{$type}{$clean_label} = 1;
             }
 
             $id_seq++;
@@ -1138,6 +1181,7 @@ sub get_indicator_export_data {
                 status      => $type,
                 type        => $type,
                 description => $desc,
+                clean_label => $clean_label,
               };
         }
     }
@@ -1587,20 +1631,25 @@ sub predictive_capacity_analysis {
           . "% of physical RAM)";
     }
 
-    # 2. Disk Growth Forecasting
+# 2. Disk Growth Forecasting
+# Docs: https://dev.mysql.com/doc/refman/8.4/en/server-status-variables.html#statvar_Uptime
     my $total_size = $result{'Databases'}{'All databases'}{'Total Size'} // 0;
     my $uptime     = $mystat{'Uptime'}                                   // 0;
 
-    if ( $uptime > 86400 && $total_size > 0 ) {
+    if ( $uptime <= 86400 ) {
+        infoprint
+"Growth forecasting: Insufficient uptime (< 24h) for reliable estimation.";
+    }
+    elsif ( $total_size <= 0 ) {
+        infoprint
+"Growth forecasting: Database size telemetry unavailable or zero; skipping estimation.";
+    }
+    else {
         my $growth_per_day = ( $total_size / ( $uptime / 86400 ) );
         infoprint "Estimated data growth: "
           . hr_bytes($growth_per_day)
           . " per day";
         $result{'Capacity'}{'Disk'}{'DailyGrowth'} = $growth_per_day;
-    }
-    else {
-        infoprint
-"Growth forecasting: Insufficient uptime (< 24h) for reliable estimation.";
     }
 }
 
@@ -2496,10 +2545,90 @@ sub check_workload_traffic {
         }
     }
 
-    # 4. Auto-Increment Exhaustion Audit
-    my @auto_inc_cols = select_array(
-"SELECT t.TABLE_SCHEMA, t.TABLE_NAME, c.COLUMN_NAME, c.DATA_TYPE, t.AUTO_INCREMENT, c.COLUMN_TYPE FROM information_schema.tables t JOIN information_schema.columns c ON t.table_schema = c.table_schema AND t.table_name = c.table_name WHERE c.extra = 'auto_increment' AND t.auto_increment IS NOT NULL AND t.table_schema NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys')"
-    );
+# 4. Auto-Increment Exhaustion Audit
+# Docs: https://mariadb.com/kb/en/information-schema-tables-table/ and https://dev.mysql.com/doc/refman/8.4/en/information-schema-optimization.html
+    my $wl_ai_incomplete = 0;
+    my $wl_ai_truncated  = 0;
+    my @auto_inc_cols;
+    my @wl_dbs;
+
+    if ( ref( $result{'Databases'}{'List'} ) eq 'ARRAY' ) {
+        @wl_dbs = @{ $result{'Databases'}{'List'} };
+    }
+    else {
+        $last_sql_rc = 0;
+        $?           = 0;
+        @wl_dbs      = select_array("SHOW DATABASES");
+        if ( ( $last_sql_rc // 0 ) != 0 || $? != 0 ) {
+            $wl_ai_incomplete = 1;
+        }
+    }
+
+    my @wl_user_dbs = grep {
+             defined($_)
+          && $_ ne ''
+          && $_ !~
+          /^(?:information_schema|performance_schema|mysql|sys|lost\+found)$/i
+    } @wl_dbs;
+
+    if ( !$wl_ai_incomplete && @wl_user_dbs ) {
+        foreach my $db (@wl_user_dbs) {
+            my $safe_db = _sql_escape_literal($db);
+            $last_sql_rc = 0;
+            $?           = 0;
+            my @db_rows = select_array(
+"SELECT t.TABLE_SCHEMA, t.TABLE_NAME, c.COLUMN_NAME, c.DATA_TYPE, t.AUTO_INCREMENT, c.COLUMN_TYPE "
+                  . "FROM information_schema.tables t "
+                  . "JOIN information_schema.columns c ON t.table_schema = c.table_schema AND t.table_name = c.table_name "
+                  . "WHERE t.table_schema = '$safe_db' "
+                  . "AND t.table_type = 'BASE TABLE' "
+                  . "AND c.extra = 'auto_increment' "
+                  . "AND t.auto_increment IS NOT NULL LIMIT 10001" );
+            if ( ( $last_sql_rc // 0 ) != 0 || $? != 0 ) {
+                $wl_ai_incomplete = 1;
+                next;
+            }
+            if ( scalar(@db_rows) > 10000 ) {
+                @db_rows          = @db_rows[ 0 .. 9999 ];
+                $wl_ai_truncated  = 1;
+                $wl_ai_incomplete = 1;
+            }
+            push @auto_inc_cols, @db_rows;
+        }
+    }
+    elsif ( !$wl_ai_incomplete && !exists $result{'Databases'}{'List'} ) {
+        $last_sql_rc = 0;
+        $?           = 0;
+        my @rows = select_array(
+"SELECT t.TABLE_SCHEMA, t.TABLE_NAME, c.COLUMN_NAME, c.DATA_TYPE, t.AUTO_INCREMENT, c.COLUMN_TYPE "
+              . "FROM information_schema.tables t "
+              . "JOIN information_schema.columns c ON t.table_schema = c.table_schema AND t.table_name = c.table_name "
+              . "WHERE t.table_type = 'BASE TABLE' "
+              . "AND c.extra = 'auto_increment' "
+              . "AND t.auto_increment IS NOT NULL "
+              . "AND t.table_schema NOT IN ('mysql', 'information_schema', 'performance_schema', 'sys') LIMIT 10001"
+        );
+        if ( ( $last_sql_rc // 0 ) != 0 || $? != 0 ) {
+            $wl_ai_incomplete = 1;
+        }
+        else {
+            if ( scalar(@rows) > 10000 ) {
+                @rows             = @rows[ 0 .. 9999 ];
+                $wl_ai_truncated  = 1;
+                $wl_ai_incomplete = 1;
+            }
+            push @auto_inc_cols, @rows;
+        }
+    }
+
+    $result{'Workload'}{'AutoIncrementAudit'} =
+      $wl_ai_incomplete ? 'incomplete' : 'complete';
+    $result{'Workload'}{'AutoIncrementTruncated'} = $wl_ai_truncated
+      if $wl_ai_truncated;
+    if ($wl_ai_incomplete) {
+        badprint
+"Workload AUTO_INCREMENT exhaustion audit is incomplete due to metadata query failure or row limit truncation.";
+    }
 
     if ( scalar(@auto_inc_cols) > 0 ) {
         foreach my $col_info (@auto_inc_cols) {
@@ -3803,7 +3932,7 @@ sub mysql_cloud_discovery {
     }
 
     # 2. GCP Detection (Cloud SQL)
-    elsif ( ( $myvar{'version_comment'} // '' ) =~ /Google/i
+    elsif (( $myvar{'version_comment'} // '' ) =~ /Google/i
         || defined $myvar{'cloudsql_instance_id'}
         || ( $myvar{'socket'} // '' ) =~ m{/cloudsql/} )
     {
@@ -4997,6 +5126,8 @@ sub build_mysql_connection_command {
 sub select_array {
     my $req      = shift;
     my $vertical = "";
+    $last_sql_rc    = 0;
+    $last_sql_error = undef;
     if ( $req =~ s/\\G$// ) {
         $vertical = "-E ";
     }
@@ -5010,29 +5141,59 @@ sub select_array {
     my $mcmd   = $mysqlcmd   // 'mysql';
     my $mlogin = $mysqllogin // '';
     my $dnull  = $devnull    // '/dev/null';
+    my ( $err_fh, $err_file );
+
+    if ( !get_transport_prefix() && !$is_win ) {
+        ( $err_fh, $err_file ) =
+          eval { File::Temp::tempfile( UNLINK => 1 ) };
+        close($err_fh) if defined $err_fh;
+    }
+    my $err_target = defined($err_file) ? _shell_quote($err_file) : $dnull;
     my @result =
       execute_system_command(
-        "$mcmd $mlogin $vertical-Bse \"$req_escaped\" 2>>$dnull");
+        "$mcmd $mlogin $vertical-Bse \"$req_escaped\" 2>>$err_target");
+    my $cmd_rc  = $?;
+    my $err_out = '';
+    if ( defined($err_file) && -f $err_file ) {
+        if ( open my $efh, '<', $err_file ) {
+            local $/;
+            $err_out = <$efh> // '';
+            close $efh;
+        }
+        unlink $err_file;
+    }
+    $last_sql_rc = $cmd_rc;
 
-    if ( $? != 0 ) {
+    if ( $cmd_rc != 0 ) {
         if ( $req eq '\s' ) {
+            $last_sql_rc = 0;
+            $?           = 0;
             debugprint
               "Command \\s is not supported by this client version. Ignoring.";
             return ();
         }
+        $last_sql_error = extract_client_error($err_out);
         badprint "Failed to execute: $req";
-        badprint "FAIL Execute SQL / return code: $?";
+        badprint "FAIL Execute SQL / return code: $cmd_rc";
+        report_client_error($err_out) if length($err_out);
         if ( $opt{debug} ) {
-            my $req_debug = $req_escaped;
-            debugprint execute_system_command(
-                "$mcmd $mlogin $vertical-Bse \"$req_debug\" 2>&1");
+            if ( length($err_out) ) {
+                debugprint $err_out;
+            }
+            else {
+                my $req_debug = $req_escaped;
+                debugprint execute_system_command(
+                    "$mcmd $mlogin $vertical-Bse \"$req_debug\" 2>&1");
+            }
         }
 
-        #exit $?;
+        #exit $cmd_rc;
+        $? = $cmd_rc;
         return ();
     }
-    debugprint "select_array: return code : $?";
+    debugprint "select_array: return code : $cmd_rc";
     chomp(@result);
+    $? = $cmd_rc;
     return @result;
 }
 
@@ -5199,7 +5360,7 @@ sub write_manifest_files {
     }
 
     my $json_content =
-      "{\n  \"version\": \"" . ( $tunerversion // '2.9.4' ) . "\",\n";
+      "{\n  \"version\": \"" . ( $tunerversion // '2.9.5' ) . "\",\n";
     $json_content .= "  \"exported_at\": \"" . scalar( gmtime() ) . " UTC\",\n";
     $json_content .= "  \"total_files\": $total_files,\n";
     $json_content .= "  \"total_size_bytes\": $total_size,\n";
@@ -5215,7 +5376,7 @@ sub write_manifest_files {
 
     my $meta_content = "MySQLTuner Offline Diagnostic Snapshot Metadata\n";
     $meta_content .= "================================================\n";
-    $meta_content .= "Version: " . ( $tunerversion // '2.9.4' ) . "\n";
+    $meta_content .= "Version: " . ( $tunerversion // '2.9.5' ) . "\n";
     $meta_content .= "Exported At: " . scalar( gmtime() ) . " UTC\n";
     $meta_content .= "Host: " . ( $myvar{'hostname'} // 'unknown' ) . "\n";
     $meta_content .=
@@ -5259,6 +5420,8 @@ sub human_size {
 # MySQL Request one
 sub select_one {
     my $req = shift;
+    $last_sql_rc    = 0;
+    $last_sql_error = undef;
     debugprint "PERFORM: $req ";
 
 # [REQ-INFRA-01] Escape double quotes, backticks, and dollar signs to prevent shell interpolation
@@ -5269,24 +5432,53 @@ sub select_one {
     my $mcmd   = $mysqlcmd   // 'mysql';
     my $mlogin = $mysqllogin // '';
     my $dnull  = $devnull    // '/dev/null';
+    my ( $err_fh, $err_file );
+
+    if ( !get_transport_prefix() && !$is_win ) {
+        ( $err_fh, $err_file ) =
+          eval { File::Temp::tempfile( UNLINK => 1 ) };
+        close($err_fh) if defined $err_fh;
+    }
+    my $err_target = defined($err_file) ? _shell_quote($err_file) : $dnull;
     my $result =
-      execute_system_command("$mcmd $mlogin -Bse \"$req_escaped\" 2>>$dnull");
+      execute_system_command(
+        "$mcmd $mlogin -Bse \"$req_escaped\" 2>>$err_target");
+    my $cmd_rc  = $?;
+    my $err_out = '';
+    if ( defined($err_file) && -f $err_file ) {
+        if ( open my $efh, '<', $err_file ) {
+            local $/;
+            $err_out = <$efh> // '';
+            close $efh;
+        }
+        unlink $err_file;
+    }
+    $last_sql_rc = $cmd_rc;
     chomp $result if defined $result;
 
-    if ( $? != 0 ) {
+    if ( $cmd_rc != 0 ) {
+        $last_sql_error = extract_client_error($err_out);
         badprint "Failed to execute: $req";
-        badprint "FAIL Execute SQL / return code: $?";
+        badprint "FAIL Execute SQL / return code: $cmd_rc";
+        report_client_error($err_out) if length($err_out);
         if ( $opt{debug} ) {
-            my $req_debug = $req_escaped;
-            debugprint execute_system_command(
-                "$mcmd $mlogin -Bse \"$req_debug\" 2>&1");
+            if ( length($err_out) ) {
+                debugprint $err_out;
+            }
+            else {
+                my $req_debug = $req_escaped;
+                debugprint execute_system_command(
+                    "$mcmd $mlogin -Bse \"$req_debug\" 2>&1");
+            }
         }
 
-        #exit $?;
+        #exit $cmd_rc;
+        $? = $cmd_rc;
         return "";
     }
-    debugprint "select_one: return code : $?";
+    debugprint "select_one: return code : $cmd_rc";
     chomp($result);
+    $? = $cmd_rc;
     return $result;
 }
 
@@ -5951,7 +6143,7 @@ sub log_file_recommendations {
     }
 
     # Try to find logs from docker/podman if file doesn't exist locally
-    elsif ( !-f "$myvar{'log_error'}"
+    elsif (!-f "$myvar{'log_error'}"
         && $myvar{'log_error'} !~ /^(docker|podman|kubectl|systemd):/
         && !is_docker() )
     {
@@ -8498,7 +8690,11 @@ sub check_storage_engines {
           : redwrap "-NDBCluster ";
     }
 
-    my @dblist = grep { $_ ne 'lost+found' } select_array "SHOW DATABASES";
+    $last_sql_rc = 0;
+    $?           = 0;
+    my @raw_dbs        = select_array "SHOW DATABASES";
+    my $show_db_failed = ( ( $last_sql_rc // 0 ) != 0 || $? != 0 ) ? 1 : 0;
+    my @dblist         = grep { $_ ne 'lost+found' } @raw_dbs;
 
     $result{'Databases'}{'List'} = [@dblist];
     infoprint "Status: $engines";
@@ -8672,6 +8868,8 @@ sub check_storage_engines {
     $result{'MaxInt'} = $maxint;
 
     if ( mysql_version_ge( 5, 0 ) ) {
+
+# Docs: https://mariadb.com/kb/en/information-schema-tables-table/ and https://dev.mysql.com/doc/refman/8.4/en/information-schema-optimization.html
         my $ignore_tables_sql = "";
         if ( $opt{'ignore-tables'} ) {
             my @ignored =
@@ -8680,13 +8878,52 @@ sub check_storage_engines {
             $ignore_tables_sql =
               " AND t.TABLE_NAME NOT IN ('" . join( "','", @ignored ) . "')";
         }
-        my @auto_increment_results = select_array(
+        my @user_dbs = grep {
+                 defined($_)
+              && $_ ne ''
+              && $_ !~ /^(?:information_schema|performance_schema|mysql|sys)$/i
+        } @dblist;
+        my $ai_incomplete = $show_db_failed ? 1 : 0;
+        my $ai_truncated  = 0;
+        my @auto_increment_results;
+
+        if ( !$show_db_failed ) {
+            foreach my $db (@user_dbs) {
+                my $safe_db = _sql_escape_literal($db);
+                $last_sql_rc = 0;
+                $?           = 0;
+                my @db_rows = select_array(
 "SELECT t.TABLE_SCHEMA, t.TABLE_NAME, t.TABLE_ROWS, t.AUTO_INCREMENT, c.DATA_TYPE, c.COLUMN_TYPE "
-              . "FROM information_schema.TABLES t "
-              . "JOIN information_schema.COLUMNS c ON t.TABLE_SCHEMA = c.TABLE_SCHEMA AND t.TABLE_NAME = c.TABLE_NAME "
-              . "WHERE t.TABLE_SCHEMA NOT IN ('information_schema', 'performance_schema', 'mysql', 'sys') "
-              . "AND t.AUTO_INCREMENT IS NOT NULL "
-              . "AND c.EXTRA LIKE '%auto_increment%'$ignore_tables_sql;" );
+                      . "FROM information_schema.TABLES t "
+                      . "JOIN information_schema.COLUMNS c ON t.TABLE_SCHEMA = c.TABLE_SCHEMA AND t.TABLE_NAME = c.TABLE_NAME "
+                      . "WHERE t.TABLE_SCHEMA = '$safe_db' "
+                      . "AND t.TABLE_TYPE = 'BASE TABLE' "
+                      . "AND t.AUTO_INCREMENT IS NOT NULL "
+                      . "AND c.EXTRA LIKE '%auto_increment%'$ignore_tables_sql LIMIT 10001;"
+                );
+                if ( ( $last_sql_rc // 0 ) != 0 || $? != 0 ) {
+                    $ai_incomplete = 1;
+                    next;
+                }
+                if ( scalar(@db_rows) > 10000 ) {
+                    @db_rows       = @db_rows[ 0 .. 9999 ];
+                    $ai_truncated  = 1;
+                    $ai_incomplete = 1;
+                }
+                push @auto_increment_results, @db_rows;
+            }
+        }
+
+        $result{'AutoIncrementCheck'}{'Status'} =
+          $ai_incomplete ? 'incomplete' : 'complete';
+        $result{'AutoIncrementCheck'}{'Truncated'} = $ai_truncated
+          if $ai_truncated;
+        if ($ai_incomplete) {
+            badprint
+"AUTO_INCREMENT capacity check is incomplete due to metadata query failure or row limit truncation.";
+            push @generalrec,
+"Re-run AUTO_INCREMENT capacity audit with sufficient privileges or narrower schema scope (check failed or exceeded 10000-table per-schema limit).";
+        }
 
         foreach my $line (@auto_increment_results) {
             my ( $db, $name, $rows, $autoincrement, $data_type, $col_type ) =
@@ -12228,7 +12465,7 @@ sub mariadb_xtradb {
     infoprint "XtraDB is enabled.";
     infoprint "Note that MariaDB 10.2 makes use of InnoDB, not XtraDB."
 
-    # Not implemented
+      # Not implemented
 }
 
 # Recommendations for RocksDB
@@ -13631,7 +13868,8 @@ sub mysql_innodb {
         if ( defined $mystat{'Innodb_buffer_pool_pages_free'} ) {
             infoprint " +-- InnoDB Buffer Free: "
               . hr_bytes(
-                $mystat{'Innodb_buffer_pool_pages_free'} * $bp_page_size ) . "";
+                $mystat{'Innodb_buffer_pool_pages_free'} * $bp_page_size )
+              . "";
         }
         if ( defined $mystat{'Innodb_buffer_pool_pages_total'} ) {
             my $bp_pages_free = $mystat{'Innodb_buffer_pool_pages_free'} // 0;
@@ -13980,7 +14218,7 @@ sub mysql_innodb {
         infoprint
 "innodb_buffer_pool_chunk_size is set to 'autosize' (0) in MariaDB >= 10.8. Skipping chunk size checks.";
     }
-    elsif ( !defined( $myvar{'innodb_buffer_pool_chunk_size'} )
+    elsif (!defined( $myvar{'innodb_buffer_pool_chunk_size'} )
         || $myvar{'innodb_buffer_pool_chunk_size'} == 0
         || !defined( $myvar{'innodb_buffer_pool_size'} )
         || $myvar{'innodb_buffer_pool_size'} == 0
@@ -14076,7 +14314,7 @@ sub mysql_innodb {
         infoprint
 "InnoDB Write Log efficiency: metrics are not reliable (writes > write requests)";
     }
-    elsif ( defined $mycalc{'pct_write_efficiency'}
+    elsif (defined $mycalc{'pct_write_efficiency'}
         && $mycalc{'pct_write_efficiency'} < 90
         && defined $mystat{'Innodb_log_waits'}
         && $mystat{'Innodb_log_waits'} > 0 )
@@ -14937,14 +15175,15 @@ sub check_migration_advisor {
           if defined $myvar{'max_tmp_tables'};
     }
 
-    # SQL Mode audit
-    if ( defined $myvar{'sql_mode'} ) {
+# SQL Mode audit
+# Docs: https://mariadb.com/kb/en/sql-mode/#no_auto_create_user (supported default in MariaDB; removed in MySQL 8.0.11+)
+    if ( !is_mariadb() && defined $myvar{'sql_mode'} ) {
         if ( $myvar{'sql_mode'} =~ /NO_AUTO_CREATE_USER/ ) {
             push @risks,
               {
                 var  => 'sql_mode',
                 note =>
-'NO_AUTO_CREATE_USER is removed in modern versions. Ensure your scripts do not rely on it.'
+'NO_AUTO_CREATE_USER is removed in modern MySQL versions. Ensure your scripts do not rely on it.'
               };
         }
     }
@@ -18406,8 +18645,7 @@ HTML
         }
 
         my $json = JSON::PP->new->allow_nonref->canonical;
-        print $json->utf8(1)
-          ->pretty( ( $opt{'prettyjson'} ? 1 : 0 ) )
+        print $json->utf8(1)->pretty( ( $opt{'prettyjson'} ? 1 : 0 ) )
           ->encode($sanitized_res)
           unless ( $opt{'silent'} );
 
@@ -18417,8 +18655,7 @@ HTML
             open my $ofh, q(>), $opt{'outputfile'}
               or die
 "Unable to open $opt{'outputfile'} in write mode. please check permissions for this file or directory";
-            print $ofh $json->utf8(1)
-              ->pretty( ( $opt{'prettyjson'} ? 1 : 0 ) )
+            print $ofh $json->utf8(1)->pretty( ( $opt{'prettyjson'} ? 1 : 0 ) )
               ->encode($sanitized_res);
             close $ofh;
         }
@@ -18862,7 +19099,11 @@ sub dump_csv_files {
   audit_tls_ciphers_protocols
 );
 
-@REPORT_SECTIONS = map { no strict 'refs'; \&$_ } @REPORT_SECTION_NAMES;
+# Perl 5.16 compatibility (#1055): avoid 'no' pragma directly inside map { ... } expression block
+{
+    no strict 'refs';
+    @REPORT_SECTIONS = map { \&{$_} } @REPORT_SECTION_NAMES;
+}
 
 # ---------------------------------------------------------------------------
 # BEGIN 'MAIN'
@@ -18944,7 +19185,7 @@ __END__
 
 =head1 NAME
 
- MySQLTuner 2.9.4 - MySQL High Performance Tuning Advisor for MySQL, MariaDB, and Percona Server
+ MySQLTuner 2.9.5 - MySQL High Performance Tuning Advisor for MySQL, MariaDB, and Percona Server
 
 =head1 SYNOPSIS
 
@@ -19341,7 +19582,7 @@ Display the help message and options summary.
 
 =head1 VERSION
 
-Version 2.9.4
+Version 2.9.5
 
 =head1 PERLDOC
 
