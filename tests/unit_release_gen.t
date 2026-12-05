@@ -9,9 +9,11 @@ use warnings;
 use Test::More;
 use FindBin;
 use File::Spec;
-use File::Temp qw(tempfile);
+use File::Temp qw(tempfile tempdir);
+use File::Copy qw(copy);
+use Cwd qw(getcwd);
 
-plan tests => 6;
+plan tests => 7;
 
 my ( $rfh_temp, $temp_release ) = tempfile( CLEANUP => 1 );
 close $rfh_temp;
@@ -91,20 +93,20 @@ EOF
 
 # --- Subtest 5: Zero Non-Core Dependencies Verification ---
 subtest 'Zero Dependency Check on Build Scripts' => sub {
-    plan tests => 2;
+    plan tests => 3;
 
-    for my $file ( 'release_gen.pl', 'genFeatures.pl' ) {
+    for my $file ( 'release_gen.pl', 'genFeatures.pl', 'ChangelogSort.pm' ) {
         my $path = File::Spec->catfile( $FindBin::Bin, '..', 'build', $file );
         open my $fh, '<', $path or die "Cannot open $path: $!\n";
         my @uses;
         while ( my $line = <$fh> ) {
             if ( $line =~ /^\s*use\s+([A-Za-z0-9_:]+)/ ) {
                 my $mod = $1;
-                push @uses, $mod unless $mod =~ /^(?:strict|warnings|Getopt::Long|File::Spec|Cwd|POSIX|FindBin|JSON::PP)$/;
+                push @uses, $mod unless $mod =~ /^(?:strict|warnings|Getopt::Long|File::Spec|Cwd|POSIX|FindBin|JSON::PP|lib|Exporter|ChangelogSort)$/;
             }
         }
         close $fh;
-        is( scalar(@uses), 0, "$file uses only standard Perl core modules (no CPAN dependencies)" );
+        is( scalar(@uses), 0, "$file uses only standard Perl core modules and shared ChangelogSort" );
     }
 };
 
@@ -211,6 +213,69 @@ subtest 'Release Notes Diagnostic Sanitization & Changelog Parity' => sub {
 
     is( scalar(@$exec_entries), scalar(@cl_entries), "Executive Summary entry count matches latest Changelog block" );
     is_deeply( $exec_entries, \@cl_entries, "Executive Summary entries match latest Changelog block 1:1" );
+};
+
+# --- Subtest 7: Release Notes Drift Check (--check) & --sync-changelog ---
+subtest 'Release Notes Drift Check (--check) & --sync-changelog' => sub {
+    plan tests => 9;
+
+    my $script = File::Spec->catfile( $FindBin::Bin, '..', 'build', 'release_gen.pl' );
+
+    my $check_out = `$^X "$script" --check --output "$temp_release" 2>&1`;
+    is( $? >> 8, 0, "release_gen.pl --check passes against freshly generated release notes" ) or diag($check_out);
+
+    {
+        local $ENV{GIT_DIR} = '/nonexistent';
+        my ( $tfh, $temp_tagless ) = tempfile( CLEANUP => 1 );
+        close $tfh;
+        `$^X "$script" --output "$temp_tagless" 2>&1`;
+        my $gitless_check = `$^X "$script" --check --output "$temp_tagless" 2>&1`;
+        is( $? >> 8, 0, "release_gen.pl --check passes in gitless mode (GIT_DIR=/nonexistent)" ) or diag($gitless_check);
+    }
+
+    # Test drifted metric detection in gitless mode and normal mode
+    my ( $dfh, $drifted_release ) = tempfile( CLEANUP => 1 );
+    close $dfh;
+    copy( $temp_release, $drifted_release ) or die "Copy failed: $!";
+    open my $drfh, '<', $drifted_release or die $!;
+    my $drifted_txt = do { local $/; <$drfh> };
+    close $drfh;
+    $drifted_txt =~ s/(\|\s*Total Indicators\s*\|\s*)\d+/${1}999999/;
+    open my $dwfh, '>', $drifted_release or die $!;
+    print $dwfh $drifted_txt;
+    close $dwfh;
+
+    my $drift_out = `$^X "$script" --check --output "$drifted_release" 2>&1`;
+    is( $? >> 8, 1, "release_gen.pl --check detects metric drift (exit 1)" );
+    like( $drift_out, qr/drift detected/i, "Drift diagnostic reports drifted metric line" );
+
+    {
+        local $ENV{GIT_DIR} = '/nonexistent';
+        my $gitless_drift_out = `$^X "$script" --check --output "$drifted_release" 2>&1`;
+        is( $? >> 8, 1, "release_gen.pl --check detects metric drift in gitless mode (exit 1)" );
+        like( $gitless_drift_out, qr/drifted from current indicator count/i, "Gitless drift diagnostic identifies mismatched count" );
+    }
+
+    # Test unsorted Changelog detection and --sync-changelog in isolated sandbox
+    my $tdir = tempdir( CLEANUP => 1 );
+    open my $vfh, '>', File::Spec->catfile( $tdir, 'CURRENT_VERSION.txt' ) or die $!;
+    print $vfh "9.9.9\n";
+    close $vfh;
+    mkdir File::Spec->catdir( $tdir, 'releases' ) or die $!;
+    copy( $temp_release, File::Spec->catfile( $tdir, 'releases', 'v9.9.9.md' ) ) or die $!;
+    open my $cfh, '>', File::Spec->catfile( $tdir, 'Changelog' ) or die $!;
+    print $cfh "# MySQLTuner Changelog\n\n9.9.9 2026-12-05\n- fix(z): later scope (#2)\n- fix(a): earlier scope (#1)\n";
+    close $cfh;
+
+    my $orig_cwd = getcwd();
+    chdir($tdir) or die "Cannot chdir to $tdir: $!";
+    my $unsorted_out = `$^X "$script" --check 2>&1`;
+    is( $? >> 8, 1, "release_gen.pl --check fails when Changelog block is unsorted" );
+    like( $unsorted_out, qr/not sorted according to \(priority, scope, description\)/i, "Reports unsorted Changelog hint" );
+
+    my $sync_out = `$^X "$script" --sync-changelog 2>&1`;
+    is( $? >> 8, 0, "release_gen.pl --sync-changelog exits 0 and sorts sandbox Changelog" ) or diag($sync_out);
+    chdir($orig_cwd) or die "Cannot restore cwd $orig_cwd: $!";
 };
 
 done_testing();
