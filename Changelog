@@ -4,6 +4,7 @@
 - chore(release): initialize v2.9.5 release cycle and synchronize baseline version metadata (#80)
 - feat(cli): export normalized clean_label field in --list-indicators JSON catalog (#80)
 - feat(docs): complete Vietnamese README.vi.md translation with 809-line structural parity (#80)
+- fix(ci): prevent Docker Hub overview truncation loop and verify shallow/full-git release drift checks (#80)
 - fix(release): anchor POD version regex in release_orchestrator.pl and centralize ChangelogSort (#80)
 - test(ci): add Docker publish workflow, hermetic zero-swap, gitless invariance, and release-gen checks (#80)
 - ci(container): guard Docker Hub publish workflow for forks, add OCI labels, and sync capped overview (#80)

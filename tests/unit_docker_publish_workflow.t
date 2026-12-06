@@ -9,6 +9,8 @@ use strict;
 use warnings;
 use Test::More;
 use File::Spec;
+use File::Temp qw(tempfile tempdir);
+use Cwd qw(getcwd);
 use FindBin;
 
 my $PROJECT_ROOT = File::Spec->catdir( $FindBin::Bin, '..' );
@@ -87,6 +89,38 @@ subtest 'Docker Hub Overview Sync for jmrenouard/mysqltuner' => sub {
         qr/Sync Docker Hub README\/overview\s*\n\s+if:\s*steps\.check_secrets\.outputs\.has_secrets\s*==\s*'true'/,
         'Gates Docker Hub README sync on check_secrets'
     );
+
+    if ( $wf =~ /Prepare Docker Hub overview.*?python3 - << 'PY'\n(.*?)\n\s+PY\b/s ) {
+        my $py_block = $1;
+        $py_block =~ s/^ {10}//mg;
+
+        my ( $py_fh, $py_file ) = tempfile( SUFFIX => '.py', CLEANUP => 1 );
+        print $py_fh $py_block;
+        close $py_fh;
+
+        my $runner_temp = tempdir( CLEANUP => 1 );
+        my $orig_cwd    = getcwd();
+        chdir($PROJECT_ROOT) or die "Cannot chdir to $PROJECT_ROOT: $!";
+        my $py_exit;
+        {
+            local $ENV{RUNNER_TEMP} = $runner_temp;
+            $py_exit = system( 'python3', $py_file ) >> 8;
+        }
+        chdir($orig_cwd) or die "Cannot restore cwd $orig_cwd: $!";
+
+        is( $py_exit, 0, 'Embedded Prepare Docker Hub overview Python block exits 0 against README.md' );
+
+        my $out_file = File::Spec->catfile( $runner_temp, 'dockerhub_overview.md' );
+        ok( -f $out_file && -s $out_file > 0, 'Writes non-empty dockerhub_overview.md' );
+
+        open my $ofh, '<:raw', $out_file or die "Cannot open $out_file: $!";
+        my $overview_bytes = do { local $/; <$ofh> };
+        close $ofh;
+        cmp_ok( length($overview_bytes), '<=', 24000, 'Generated dockerhub_overview.md is <= 24000 UTF-8 bytes' );
+    }
+    else {
+        fail('Could not extract Prepare Docker Hub overview Python snippet from docker_publish.yml');
+    }
 };
 
 done_testing();
