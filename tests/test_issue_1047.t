@@ -43,11 +43,11 @@ EOF
     close $fh;
     chmod 0755, $mock_cli;
 
-    local $main::mysqlcmd    = $mock_cli;
-    local $main::mysqllogin  = '';
-    local $main::opt{sshhost} = undef;
+    local $main::mysqlcmd       = $mock_cli;
+    local $main::mysqllogin     = '';
+    local $main::opt{'ssh-host'} = undef;
     local $main::opt{container} = undef;
-    local $main::opt{debug}  = 0;
+    local $main::opt{debug}     = 0;
 
     my ( @bad_msgs, @info_msgs, @debug_msgs );
     local *main::badprint   = sub { push @bad_msgs,   $_[0] };
@@ -71,9 +71,38 @@ EOF
     ok( scalar( grep { /Client error: ERROR 126/ } @bad_msgs ), 'select_one reports client error via badprint' );
 
     my $ok_val = main::select_one('SELECT 2');
-    is( $ok_val, 'ok_val', 'Subsequent successful query returns expected value' );
-    is( $main::last_sql_rc, 0, '$last_sql_rc resets to 0 on successful query' );
-    is( $main::last_sql_error, undef, '$last_sql_error resets to undef on successful query' );
+    is( $ok_val, 'ok_val', 'Subsequent successful select_one returns expected value' );
+    is( $main::last_sql_rc, 0, 'select_one resets $last_sql_rc to 0 on success' );
+    is( $main::last_sql_error, undef, 'select_one resets $last_sql_error to undef on success' );
+
+    my @fail_arr = main::select_array('SELECT 1');
+    is_deeply( \@fail_arr, [], 'select_array fails before recovery check' );
+    is( $main::last_sql_rc, 256, 'select_array sets non-zero $last_sql_rc before recovery check' );
+    my @ok_arr = main::select_array('SELECT 2');
+    is_deeply( \@ok_arr, ['ok_val'], 'Subsequent successful select_array returns expected row' );
+    is( $main::last_sql_rc, 0, 'select_array resets $last_sql_rc to 0 on success' );
+    is( $main::last_sql_error, undef, 'select_array resets $last_sql_error to undef on success' );
+
+    # Mask single-quoted with '\'' escapes, double-quoted, and unquoted -p passwords (including --debug)
+    my $sq_err = main::extract_client_error("ERROR 1045 (28000): Access denied (cmd -p'foo'\\''bar' --host=db)");
+    unlike( $sq_err, qr/foo|bar/, 'extract_client_error masks single-quoted password with escaped quote' );
+    like( $sq_err, qr/-p'\*\*\*'/, 'extract_client_error preserves masked single-quoted token' );
+
+    my $dq_err = main::extract_client_error('ERROR 1045 (28000): Access denied (cmd -p"my\"secret99" --host=db)');
+    unlike( $dq_err, qr/secret99/, 'extract_client_error masks double-quoted password' );
+    like( $dq_err, qr/-p"\*\*\*"/, 'extract_client_error replaces double-quoted password with ***' );
+
+    my $uq_err = main::extract_client_error('ERROR 1045 (28000): Access denied (cmd -pplainsecret88 --host=db)');
+    unlike( $uq_err, qr/plainsecret88/, 'extract_client_error masks unquoted -p password' );
+    like( $uq_err, qr/-p\*\*\*/, 'extract_client_error replaces unquoted -p password with ***' );
+
+    {
+        local $main::opt{debug} = 1;
+        @debug_msgs = ();
+        main::select_array('SELECT 1');
+        ok( scalar( grep { /ERROR 126/ } @debug_msgs ), 'debugprint receives client stderr when debug=1' );
+        ok( !scalar( grep { /secret123/ } @debug_msgs ), 'debugprint masks inline -p password when debug=1' );
+    }
 };
 
 subtest 'Subtest 2: Scoped per-schema BASE TABLE AUTO_INCREMENT checks and incomplete/truncated reporting' => sub {
@@ -191,6 +220,34 @@ subtest 'Subtest 2: Scoped per-schema BASE TABLE AUTO_INCREMENT checks and incom
         is( $main::result{'Workload'}{'AutoIncrementTruncated'}, 1, 'check_workload_traffic flags AutoIncrementTruncated=1 at 10001 rows' );
         is( $main::result{'Workload'}{'AutoIncrementAudit'}, 'incomplete', 'check_workload_traffic flags AutoIncrementAudit=incomplete on truncation' );
     }
+
+    # Case D: Failed SHOW DATABASES in check_storage_engines propagates incomplete status to check_workload_traffic
+    {
+        MySQLTuner::TestHelper::reset_state();
+        $main::myvar{'version'} = '10.11.8-MariaDB';
+        @main::generalrec = ();
+        my @bad_msgs;
+        local *main::badprint = sub { push @bad_msgs, $_[0] };
+        local *main::select_one = sub { return '0' };
+        local *main::select_array = sub {
+            my $q = shift;
+            if ( $q =~ /^SHOW DATABASES/i ) {
+                $main::last_sql_rc = 256;
+                return ();
+            }
+            return ("InnoDB\tYES") if $q =~ /information_schema\.ENGINES/i;
+            return ();
+        };
+
+        main::check_storage_engines();
+        is( $main::result{'Databases'}{'ListFailed'}, 1, 'check_storage_engines marks ListFailed=1 when SHOW DATABASES fails' );
+        is( $main::result{'AutoIncrementCheck'}{'Status'}, 'incomplete', 'check_storage_engines sets Status=incomplete when SHOW DATABASES fails' );
+
+        @bad_msgs = ();
+        main::check_workload_traffic();
+        is( $main::result{'Workload'}{'AutoIncrementAudit'}, 'incomplete', 'check_workload_traffic inherits SHOW DATABASES failure as incomplete' );
+        ok( scalar( grep { /Workload AUTO_INCREMENT exhaustion audit is incomplete/ } @bad_msgs ), 'check_workload_traffic warns on inherited SHOW DATABASES failure' );
+    }
 };
 
 subtest 'Subtest 3: check_migration_advisor gates NO_AUTO_CREATE_USER on !is_mariadb()' => sub {
@@ -275,6 +332,20 @@ subtest 'Subtest 4: predictive_capacity_analysis distinguishes < 24h uptime from
     main::predictive_capacity_analysis();
     ok( scalar( grep { /Estimated data growth:/ } @info_3 ), 'Prints estimated daily growth when uptime > 24h and size > 0' );
     is( $main::result{'Capacity'}{'Disk'}{'DailyGrowth'}, 104857600, 'DailyGrowth equals 100 MiB/day' );
+
+    # Case 4: Non-numeric Total Size ('NULL' from empty --dbstat) emits zero warnings
+    MySQLTuner::TestHelper::reset_state();
+    %main::result                                           = ();
+    $main::mystat{'Uptime'}                                  = 604800;
+    $main::result{'Databases'}{'All databases'}{'Total Size'} = 'NULL';
+    my @info_4;
+    my @warns_4;
+    local *main::infoprint = sub { push @info_4, $_[0] };
+    local $SIG{__WARN__}   = sub { push @warns_4, $_[0] };
+    main::predictive_capacity_analysis();
+    is_deeply( \@warns_4, [], 'predictive_capacity_analysis emits zero Perl warnings on NULL Total Size' );
+    ok( scalar( grep { /Database size telemetry unavailable or zero/ } @info_4 ), 'Reports unavailable/zero size for NULL Total Size' );
+    is( $main::result{'Capacity'}{'Disk'}{'DailyGrowth'}, undef, 'Does not populate DailyGrowth when Total Size is NULL' );
 };
 
 done_testing();

@@ -104,7 +104,7 @@ sub get_git_commits {
     }
 
     my $tag = "v$version";
-    my $prev_tag = `git describe --tags --abbrev=0 ${tag}^ 2>/dev/null`;
+    my $prev_tag = `git describe --tags --abbrev=0 refs/tags/${tag}^ 2>/dev/null`;
     $prev_tag =~ s/^\s+|\s+$//g if defined $prev_tag;
 
     if ( !$prev_tag ) {
@@ -113,13 +113,13 @@ sub get_git_commits {
     }
 
     if ($prev_tag) {
-        my $range = ( $prev_tag eq $tag ) ? "${prev_tag}^..${tag}" : "${prev_tag}..${tag}";
+        my $range = ( $prev_tag eq $tag ) ? "refs/tags/${prev_tag}^..refs/tags/${tag}" : "refs/tags/${prev_tag}..refs/tags/${tag}";
         my $commits = `git log $range --pretty=format:'- %s (%h)' 2>/dev/null`;
         $commits =~ s/^\s+|\s+$//g if defined $commits;
         return $commits if $commits;
 
         # Fallback to HEAD if tag not yet committed
-        $commits = `git log ${prev_tag}..HEAD --pretty=format:'- %s (%h)' 2>/dev/null`;
+        $commits = `git log refs/tags/${prev_tag}..HEAD --pretty=format:'- %s (%h)' 2>/dev/null`;
         $commits =~ s/^\s+|\s+$//g if defined $commits;
         return $commits if $commits;
     }
@@ -209,7 +209,7 @@ sub analyze_tech_details {
         }
     }
     else {
-        $current_code = `git show ${tag}:mysqltuner.pl 2>/dev/null`;
+        $current_code = `git show refs/tags/${tag}:mysqltuner.pl 2>/dev/null`;
     }
 
     return undef unless $current_code;
@@ -251,14 +251,14 @@ sub analyze_tech_details {
     $current_indicators //= analyze_indicators($current_code);
     $current_names      //= extract_diagnostic_names($current_code);
 
-    my $prev_tag = `git describe --tags --abbrev=0 ${tag}^ 2>/dev/null`;
+    my $prev_tag = `git describe --tags --abbrev=0 refs/tags/${tag}^ 2>/dev/null`;
     $prev_tag =~ s/^\s+|\s+$//g if defined $prev_tag;
     if ( !$prev_tag ) {
         $prev_tag = `git describe --tags --abbrev=0 2>/dev/null`;
         $prev_tag =~ s/^\s+|\s+$//g if defined $prev_tag;
     }
 
-    my $old_code       = $prev_tag ? `git show ${prev_tag}:mysqltuner.pl 2>/dev/null` : '';
+    my $old_code       = $prev_tag ? `git show refs/tags/${prev_tag}:mysqltuner.pl 2>/dev/null` : '';
     my $old_opts       = $old_code ? get_cli_options($old_code) : {};
     my $old_indicators = $old_code ? analyze_indicators($old_code) : { good => 0, bad => 0, info => 0, total => 0 };
     my $old_names      = $old_code ? extract_diagnostic_names($old_code) : { good => {}, bad => {}, info => {} };

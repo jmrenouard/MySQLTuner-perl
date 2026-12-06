@@ -1633,8 +1633,16 @@ sub predictive_capacity_analysis {
 
 # 2. Disk Growth Forecasting
 # Docs: https://dev.mysql.com/doc/refman/8.4/en/server-status-variables.html#statvar_Uptime
-    my $total_size = $result{'Databases'}{'All databases'}{'Total Size'} // 0;
-    my $uptime     = $mystat{'Uptime'}                                   // 0;
+    my $raw_size   = $result{'Databases'}{'All databases'}{'Total Size'};
+    my $raw_uptime = $mystat{'Uptime'};
+    my $total_size =
+      ( defined($raw_size) && $raw_size =~ /^\d+(?:\.\d+)?$/ )
+      ? $raw_size + 0
+      : 0;
+    my $uptime =
+      ( defined($raw_uptime) && $raw_uptime =~ /^\d+(?:\.\d+)?$/ )
+      ? $raw_uptime + 0
+      : 0;
 
     if ( $uptime <= 86400 ) {
         infoprint
@@ -2552,7 +2560,10 @@ sub check_workload_traffic {
     my @auto_inc_cols;
     my @wl_dbs;
 
-    if ( ref( $result{'Databases'}{'List'} ) eq 'ARRAY' ) {
+    if ( $result{'Databases'}{'ListFailed'} ) {
+        $wl_ai_incomplete = 1;
+    }
+    elsif ( ref( $result{'Databases'}{'List'} ) eq 'ARRAY' ) {
         @wl_dbs = @{ $result{'Databases'}{'List'} };
     }
     else {
@@ -4591,8 +4602,18 @@ if ($is_win) {
     #exit 1;
 }
 
+# Masks inline -p passwords (single-quoted with '\'' escapes, double-quoted, and unquoted).
+sub _mask_cli_passwords {
+    my ($text) = @_;
+    return $text unless defined $text;
+    $text =~ s/(?:^|(?<=[\s(]))-p'(?:[^']|'\\'')*'/-p'***'/g;
+    $text =~ s/(?:^|(?<=[\s(]))-p"(?:\\.|[^"\\])*"/-p"***"/g;
+    $text =~ s/(?:^|(?<=[\s(]))-p(?!['"])\S+/-p***/g;
+    return $text;
+}
+
 # Pure: extract the most relevant error line from mysql/mysqladmin client output.
-# Prefers "ERROR nnnn" lines; masks any inline -p'...' password; truncates long lines.
+# Prefers "ERROR nnnn" lines; masks any inline -p password; truncates long lines.
 # Client error codes: https://dev.mysql.com/doc/mysql-errors/8.4/en/client-error-reference.html
 sub extract_client_error {
     my ($output) = @_;
@@ -4603,7 +4624,7 @@ sub extract_client_error {
     return undef unless @lines;
     my ($err) = grep { /\bERROR\s+\d{4}\b/ } @lines;
     $err = $lines[-1] unless defined $err;
-    $err =~ s/-p'[^']*'/-p'***'/g;
+    $err = _mask_cli_passwords($err);
     $err =~ s/^\s+|\s+$//g;
     $err = substr( $err, 0, 300 ) . '...' if length($err) > 300;
     return $err;
@@ -5122,15 +5143,12 @@ sub build_mysql_connection_command {
     return "$cmd $login";
 }
 
-# MySQL Request Array
-sub select_array {
-    my $req      = shift;
-    my $vertical = "";
+# Executes a mysql client query with isolated stderr capture and secret masking.
+sub _execute_mysql_client {
+    my ( $req, $vertical, $caller ) = @_;
+    $vertical //= '';
     $last_sql_rc    = 0;
     $last_sql_error = undef;
-    if ( $req =~ s/\\G$// ) {
-        $vertical = "-E ";
-    }
     debugprint "PERFORM: $req ";
 
 # [REQ-INFRA-01] Escape double quotes, backticks, and dollar signs to prevent shell interpolation
@@ -5141,17 +5159,17 @@ sub select_array {
     my $mcmd   = $mysqlcmd   // 'mysql';
     my $mlogin = $mysqllogin // '';
     my $dnull  = $devnull    // '/dev/null';
-    my ( $err_fh, $err_file );
+    my $err_file;
 
     if ( !get_transport_prefix() && !$is_win ) {
+        my $err_fh;
         ( $err_fh, $err_file ) =
-          eval { File::Temp::tempfile( UNLINK => 1 ) };
+          eval { File::Temp::tempfile( UNLINK => 0 ) };
         close($err_fh) if defined $err_fh;
     }
     my $err_target = defined($err_file) ? _shell_quote($err_file) : $dnull;
-    my @result =
-      execute_system_command(
-        "$mcmd $mlogin $vertical-Bse \"$req_escaped\" 2>>$err_target");
+    my @lines      = execute_system_command(
+        "$mcmd $mlogin ${vertical}-Bse \"$req_escaped\" 2>>$err_target");
     my $cmd_rc  = $?;
     my $err_out = '';
     if ( defined($err_file) && -f $err_file ) {
@@ -5165,12 +5183,12 @@ sub select_array {
     $last_sql_rc = $cmd_rc;
 
     if ( $cmd_rc != 0 ) {
-        if ( $req eq '\s' ) {
+        if ( $caller eq 'select_array' && $req eq '\s' ) {
             $last_sql_rc = 0;
             $?           = 0;
             debugprint
               "Command \\s is not supported by this client version. Ignoring.";
-            return ();
+            return ( 0, () );
         }
         $last_sql_error = extract_client_error($err_out);
         badprint "Failed to execute: $req";
@@ -5178,22 +5196,36 @@ sub select_array {
         report_client_error($err_out) if length($err_out);
         if ( $opt{debug} ) {
             if ( length($err_out) ) {
-                debugprint $err_out;
+                debugprint _mask_cli_passwords($err_out);
             }
             else {
                 my $req_debug = $req_escaped;
-                debugprint execute_system_command(
-                    "$mcmd $mlogin $vertical-Bse \"$req_debug\" 2>&1");
+                debugprint _mask_cli_passwords(
+                    scalar execute_system_command(
+                        "$mcmd $mlogin ${vertical}-Bse \"$req_debug\" 2>&1")
+                );
             }
         }
-
-        #exit $cmd_rc;
         $? = $cmd_rc;
-        return ();
+        return ( 0, () );
     }
-    debugprint "select_array: return code : $cmd_rc";
-    chomp(@result);
+
+    debugprint "$caller: return code : $cmd_rc";
     $? = $cmd_rc;
+    return ( 1, @lines );
+}
+
+# MySQL Request Array
+sub select_array {
+    my $req      = shift;
+    my $vertical = "";
+    if ( $req =~ s/\\G$// ) {
+        $vertical = "-E ";
+    }
+    my ( $ok, @result ) =
+      _execute_mysql_client( $req, $vertical, 'select_array' );
+    return () unless $ok;
+    chomp(@result);
     return @result;
 }
 
@@ -5420,65 +5452,10 @@ sub human_size {
 # MySQL Request one
 sub select_one {
     my $req = shift;
-    $last_sql_rc    = 0;
-    $last_sql_error = undef;
-    debugprint "PERFORM: $req ";
-
-# [REQ-INFRA-01] Escape double quotes, backticks, and dollar signs to prevent shell interpolation
-    my $req_escaped = $req;
-    $req_escaped =~ s/"/\\"/g;
-    $req_escaped =~ s/`/\\`/g;
-    $req_escaped =~ s/\\*\$/\\\$/g;
-    my $mcmd   = $mysqlcmd   // 'mysql';
-    my $mlogin = $mysqllogin // '';
-    my $dnull  = $devnull    // '/dev/null';
-    my ( $err_fh, $err_file );
-
-    if ( !get_transport_prefix() && !$is_win ) {
-        ( $err_fh, $err_file ) =
-          eval { File::Temp::tempfile( UNLINK => 1 ) };
-        close($err_fh) if defined $err_fh;
-    }
-    my $err_target = defined($err_file) ? _shell_quote($err_file) : $dnull;
-    my $result =
-      execute_system_command(
-        "$mcmd $mlogin -Bse \"$req_escaped\" 2>>$err_target");
-    my $cmd_rc  = $?;
-    my $err_out = '';
-    if ( defined($err_file) && -f $err_file ) {
-        if ( open my $efh, '<', $err_file ) {
-            local $/;
-            $err_out = <$efh> // '';
-            close $efh;
-        }
-        unlink $err_file;
-    }
-    $last_sql_rc = $cmd_rc;
-    chomp $result if defined $result;
-
-    if ( $cmd_rc != 0 ) {
-        $last_sql_error = extract_client_error($err_out);
-        badprint "Failed to execute: $req";
-        badprint "FAIL Execute SQL / return code: $cmd_rc";
-        report_client_error($err_out) if length($err_out);
-        if ( $opt{debug} ) {
-            if ( length($err_out) ) {
-                debugprint $err_out;
-            }
-            else {
-                my $req_debug = $req_escaped;
-                debugprint execute_system_command(
-                    "$mcmd $mlogin -Bse \"$req_debug\" 2>&1");
-            }
-        }
-
-        #exit $cmd_rc;
-        $? = $cmd_rc;
-        return "";
-    }
-    debugprint "select_one: return code : $cmd_rc";
+    my ( $ok, @lines ) = _execute_mysql_client( $req, '', 'select_one' );
+    return "" unless $ok;
+    my $result = join( "", @lines );
     chomp($result);
-    $? = $cmd_rc;
     return $result;
 }
 
@@ -8696,7 +8673,12 @@ sub check_storage_engines {
     my $show_db_failed = ( ( $last_sql_rc // 0 ) != 0 || $? != 0 ) ? 1 : 0;
     my @dblist         = grep { $_ ne 'lost+found' } @raw_dbs;
 
-    $result{'Databases'}{'List'} = [@dblist];
+    if ($show_db_failed) {
+        $result{'Databases'}{'ListFailed'} = 1;
+    }
+    else {
+        $result{'Databases'}{'List'} = [@dblist];
+    }
     infoprint "Status: $engines";
     if ( mysql_version_ge( 5, 1, 5 ) ) {
 
