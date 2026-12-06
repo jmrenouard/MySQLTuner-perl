@@ -27,12 +27,14 @@ subtest 'Subtest 1: Static scan bans no/use pragmas inside map/grep blocks' => s
     my @violations;
     for my $path (@targets) {
         open my $fh, '<', $path or die "Cannot open $path: $!";
-        my $in_pod = 0;
-        my $lineno = 0;
+        my $in_pod              = 0;
+        my $lineno              = 0;
+        my $pending_block_line  = 0;
         while ( my $line = <$fh> ) {
             $lineno++;
             if ( $line =~ /^=(?:head\d|pod|over|item|back|begin|for|encoding)/ ) {
-                $in_pod = 1;
+                $in_pod             = 1;
+                $pending_block_line = 0;
                 next;
             }
             if ( $line =~ /^=cut\b/ ) {
@@ -41,10 +43,18 @@ subtest 'Subtest 1: Static scan bans no/use pragmas inside map/grep blocks' => s
             }
             next if $in_pod;
             last if $line =~ /^__(?:END|DATA)__\s*$/;
-            next if $line =~ /^\s*#/;
+            next if $line =~ /^\s*(?:#.*)?$/;
+
+            if ( $pending_block_line && $line =~ /^\s*(?:no|use)\b/ ) {
+                push @violations, "$path:$pending_block_line: $line";
+            }
+            $pending_block_line = 0;
 
             if ( $line =~ /\b(?:map|grep)\s*\{\s*(?:no|use)\b/ ) {
                 push @violations, "$path:$lineno: $line";
+            }
+            elsif ( $line =~ /\b(?:map|grep)\s*\{\s*(?:#.*)?$/ ) {
+                $pending_block_line = $lineno;
             }
         }
         close $fh;
@@ -56,9 +66,7 @@ subtest 'Subtest 1: Static scan bans no/use pragmas inside map/grep blocks' => s
 
 subtest 'Subtest 2: @REPORT_SECTIONS code references match @REPORT_SECTION_NAMES' => sub {
     my $script = File::Spec->catfile( $PROJECT_ROOT, 'mysqltuner.pl' );
-    my $helper = File::Spec->catfile( $PROJECT_ROOT, 'tests', 'MySQLTuner', 'TestHelper.pm' );
     require $script;
-    require $helper;
 
     my $count = scalar(@main::REPORT_SECTION_NAMES);
     cmp_ok( $count, '>', 0, '@REPORT_SECTION_NAMES is populated' );
@@ -73,7 +81,7 @@ subtest 'Subtest 2: @REPORT_SECTIONS code references match @REPORT_SECTION_NAMES
             no strict 'refs';
             $expected = \&{"main::$name"};
         }
-        if ( ref($fn) ne 'CODE' || $fn != $expected ) {
+        if ( ref($fn) ne 'CODE' || $fn != $expected || !defined(&$fn) ) {
             diag("Mismatch at index $i ($name)");
             $mismatch++;
         }
