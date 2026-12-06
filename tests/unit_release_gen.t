@@ -217,7 +217,7 @@ subtest 'Release Notes Diagnostic Sanitization & Changelog Parity' => sub {
 
 # --- Subtest 7: Release Notes Drift Check (--check) & --sync-changelog ---
 subtest 'Release Notes Drift Check (--check) & --sync-changelog' => sub {
-    plan tests => 13;
+    plan tests => 14;
 
     my $script = File::Spec->catfile( $FindBin::Bin, '..', 'build', 'release_gen.pl' );
 
@@ -278,19 +278,14 @@ subtest 'Release Notes Drift Check (--check) & --sync-changelog' => sub {
     chdir($orig_cwd) or die "Cannot restore cwd $orig_cwd: $!";
 
     # Test full-git path (has_prev_tag == 1) in an isolated git init + v2.9.4 tag sandbox
+    # Also verify a branch named v2.9.5 does not shadow refs/tags/v2.9.5 and fall back to v2.9.3
     {
         my $git_sandbox = tempdir( CLEANUP => 1 );
         my $proj_root   = File::Spec->catdir( $FindBin::Bin, '..' );
-        copy( File::Spec->catfile( $proj_root, 'mysqltuner.pl' ), File::Spec->catfile( $git_sandbox, 'mysqltuner.pl' ) )
-          or die "Copy mysqltuner.pl failed: $!";
 
-        open my $gvfh, '>', File::Spec->catfile( $git_sandbox, 'CURRENT_VERSION.txt' ) or die $!;
-        print $gvfh "2.9.5\n";
-        close $gvfh;
-        mkdir File::Spec->catdir( $git_sandbox, 'releases' ) or die $!;
-        open my $gcfh, '>', File::Spec->catfile( $git_sandbox, 'Changelog' ) or die $!;
-        print $gcfh "# MySQLTuner Changelog\n\n2.9.5 2026-12-05\n- fix(ci): sample entry (#1)\n";
-        close $gcfh;
+        open my $m1fh, '>', File::Spec->catfile( $git_sandbox, 'mysqltuner.pl' ) or die $!;
+        print $m1fh "#!/usr/bin/env perl\ngoodprint('baseline indicator');\n";
+        close $m1fh;
 
         my $saved_cwd = getcwd();
         chdir($git_sandbox) or die "Cannot chdir to $git_sandbox: $!";
@@ -298,21 +293,37 @@ subtest 'Release Notes Drift Check (--check) & --sync-changelog' => sub {
             local %ENV = %ENV;
             delete $ENV{GIT_DIR};
             delete $ENV{GIT_WORK_TREE};
-            system("git init -q && git add mysqltuner.pl && git -c user.name=Test -c user.email=test\@example.com commit -q -m 'chore: base' && git tag v2.9.4") == 0
-              or die "git init/tag failed in $git_sandbox";
+            system("git init -q && git add mysqltuner.pl && git -c user.name=Test -c user.email=test\@example.com commit -q -m 'chore: v2.9.3' && git tag v2.9.3") == 0
+              or die "git init/v2.9.3 failed in $git_sandbox";
+
+            copy( File::Spec->catfile( $proj_root, 'mysqltuner.pl' ), File::Spec->catfile( $git_sandbox, 'mysqltuner.pl' ) )
+              or die "Copy mysqltuner.pl failed: $!";
+            system("git add mysqltuner.pl && git -c user.name=Test -c user.email=test\@example.com commit -q -m 'chore: v2.9.4' && git tag v2.9.4 && git branch v2.9.5") == 0
+              or die "git commit/v2.9.4 failed in $git_sandbox";
+
+            open my $gvfh, '>', File::Spec->catfile( $git_sandbox, 'CURRENT_VERSION.txt' ) or die $!;
+            print $gvfh "2.9.5\n";
+            close $gvfh;
+            mkdir File::Spec->catdir( $git_sandbox, 'releases' ) or die $!;
+            open my $gcfh, '>', File::Spec->catfile( $git_sandbox, 'Changelog' ) or die $!;
+            print $gcfh "# MySQLTuner Changelog\n\n2.9.5 2026-12-05\n- fix(ci): sample entry (#1)\n";
+            close $gcfh;
+
             system("git add CURRENT_VERSION.txt Changelog && git -c user.name=Test -c user.email=test\@example.com commit -q -m 'chore: bump'") == 0
               or die "git commit failed in $git_sandbox";
 
             my $gen_git_out = `$^X "$script" 2>&1`;
             is( $? >> 8, 0, "release_gen.pl generates release notes in isolated git repo with v2.9.4 tag" ) or diag($gen_git_out);
 
-            my $chk_git_out = `$^X "$script" --check 2>&1`;
-            is( $? >> 8, 0, "release_gen.pl --check passes with has_prev_tag == 1" ) or diag($chk_git_out);
-
             my $rel_file = File::Spec->catfile( $git_sandbox, 'releases', 'v2.9.5.md' );
             open my $rfh, '<', $rel_file or die $!;
             my $rel_txt = do { local $/; <$rfh> };
             close $rfh;
+            like( $rel_txt, qr/\|\s*Total Indicators\s*\|\s*\d+\s*\|\s*0\s*\|/, "release_gen.pl compares against tag v2.9.4 rather than branch v2.9.5^ (v2.9.3)" );
+
+            my $chk_git_out = `$^X "$script" --check 2>&1`;
+            is( $? >> 8, 0, "release_gen.pl --check passes with has_prev_tag == 1" ) or diag($chk_git_out);
+
             $rel_txt =~ s/(\|\s*Total Indicators\s*\|\s*)\d+/${1}999999/;
             open my $wfh, '>', $rel_file or die $!;
             print $wfh $rel_txt;
