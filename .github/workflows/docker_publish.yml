@@ -93,16 +93,13 @@ jobs:
           footer = "\n\n---\nFull FAQ, Vagrant notes, and contributing documentation: https://github.com/jmrenouard/MySQLTuner-perl/blob/master/README.md\n"
           limit = 24000
 
-          overview = readme
-          if len(overview.encode("utf-8")) > limit and marker in overview:
-              overview = overview.split(marker, 1)[0].rstrip() + footer
-
-          while len(overview.encode("utf-8")) > limit:
-              lines = overview.splitlines()
-              if len(lines) <= 1:
-                  overview = overview[:limit]
-                  break
-              overview = "\n".join(lines[:-1]).rstrip() + footer
+          if len(readme.encode("utf-8")) <= limit:
+              overview = readme
+          else:
+              body = readme.split(marker, 1)[0].rstrip() if marker in readme else readme.rstrip()
+              while len((body + footer).encode("utf-8")) > limit and "\n" in body:
+                  body = body.rsplit("\n", 1)[0].rstrip()
+              overview = (body + footer) if len((body + footer).encode("utf-8")) <= limit else footer.lstrip()
 
           out_path = Path(os.environ["RUNNER_TEMP"]) / "dockerhub_overview.md"
           out_path.write_text(overview, encoding="utf-8")
