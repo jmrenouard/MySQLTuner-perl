@@ -110,7 +110,7 @@ subtest 'Subtest 1: calculations() preserves MariaDB identity on single-hyphen v
 
         main::calculations();
         is( main::is_mariadb(), 1, "$ver retains is_mariadb() == 1 after calculations()" );
-        like( $main::real_vars{'version'} // '', qr/-MariaDB/, "$ver raw version preserved in %real_vars" );
+        is( $main::real_vars{'version'} // '', $ver, "$ver raw version preserved in %real_vars" );
     }
 
     # Switching from MySQL 8.0.36 to single-hyphen 5.5.68-MariaDB without resetting %real_vars
@@ -122,6 +122,25 @@ subtest 'Subtest 1: calculations() preserves MariaDB identity on single-hyphen v
     _setup_base_metrics( '5.5.68-MariaDB', 'Source distribution' );
     main::calculations();
     is( main::is_mariadb(), 1, '5.5.68-MariaDB preserves is_mariadb() == 1 even after prior MySQL 8.0.36 run' );
+    is( $main::real_vars{'version'} // '', '5.5.68-MariaDB', '%real_vars updated to 5.5.68-MariaDB' );
+
+    # Switching on same numeric base (5.5.68-MariaDB <-> 5.5.68-log) without clearing %real_vars
+    _setup_base_metrics( '5.5.68-log', 'Source distribution' );
+    main::calculations();
+    is( main::is_mariadb(), 0, '5.5.68-log returns is_mariadb() == 0 after 5.5.68-MariaDB on same base' );
+    is( $main::real_vars{'version'} // '', '5.5.68-log', '%real_vars updated to 5.5.68-log on same numeric base' );
+
+    _setup_base_metrics( '5.5.68-MariaDB', 'Source distribution' );
+    main::calculations();
+    is( main::is_mariadb(), 1, '5.5.68-MariaDB returns is_mariadb() == 1 after 5.5.68-log on same base' );
+    is( $main::real_vars{'version'} // '', '5.5.68-MariaDB', '%real_vars restored to 5.5.68-MariaDB on same numeric base' );
+
+    # Repeated calculations() on multi-hyphen string preserves full raw metadata
+    %main::real_vars = ();
+    _setup_base_metrics( '10.11.8-MariaDB-ubu2204', 'Ubuntu 22.04' );
+    main::calculations();
+    main::calculations();
+    is( $main::real_vars{'version'} // '', '10.11.8-MariaDB-ubu2204', 'Repeated calculations() preserves full multi-hyphen raw version' );
 };
 
 subtest 'Subtest 2: check_auth_plugins treats post-calculations single-hyphen MariaDB as MariaDB (not MySQL 9.0+)' => sub {
@@ -155,6 +174,7 @@ subtest 'Subtest 2: check_auth_plugins treats post-calculations single-hyphen Ma
         ok( !scalar( grep { /FROM mysql\.user/i } @queries ), "$ver does not fall back to mysql.user" );
         ok( !scalar( grep { /REMOVED\/INSECURE/ } @bad_msgs ), "$ver does not falsely report MySQL 9.0+ REMOVED plugin" );
         ok( scalar( grep { /SHA-1 based insecure plugin/ } @bad_msgs ) > 0, "$ver reports MariaDB SHA-1 insecure plugin message" );
+        ok( scalar( grep { /ed25519.*parsec.*unix_socket/ } @main::secrec ) > 0, "$ver pushes per-user MariaDB recommendation to \@secrec" );
         ok( scalar( grep { /ed25519.*parsec.*unix_socket/ } @main::generalrec ) > 0, "$ver recommends MariaDB auth plugins" );
         ok( !scalar( grep { /caching_sha2_password/ } @main::generalrec ), "$ver does not recommend MySQL caching_sha2_password" );
     }

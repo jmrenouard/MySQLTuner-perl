@@ -9502,16 +9502,24 @@ sub calculations {
     }
 
     if ( defined $myvar{'version'} ) {
-        my ($v_base) = split( /-/, $myvar{'version'}, 2 );
-        my ($raw_base) =
-          defined $real_vars{'version'}
-          ? split( /-/, $real_vars{'version'}, 2 )
-          : (undef);
-        if (   !defined $real_vars{'version'}
-            || ( defined $v_base && defined $raw_base && $v_base ne $raw_base )
-            || ( $myvar{'version'} =~ /-/ && $real_vars{'version'} !~ /-/ ) )
-        {
+        if ( !defined $real_vars{'version'} ) {
             $real_vars{'version'} = $myvar{'version'};
+        }
+        elsif ( $myvar{'version'} =~ /-/ ) {
+            my $prefix = quotemeta("$myvar{'version'}-");
+            if ( $real_vars{'version'} ne $myvar{'version'}
+                && $real_vars{'version'} !~ /^$prefix/ )
+            {
+                $real_vars{'version'} = $myvar{'version'};
+            }
+        }
+        else {
+            my ($v_base)   = split( /-/, $myvar{'version'},     2 );
+            my ($raw_base) = split( /-/, $real_vars{'version'}, 2 );
+            if ( defined $v_base && defined $raw_base && $v_base ne $raw_base )
+            {
+                $real_vars{'version'} = $myvar{'version'};
+            }
         }
         $myvar{'version'} =~ s/(.+)-.*?$/$1/;
     }
