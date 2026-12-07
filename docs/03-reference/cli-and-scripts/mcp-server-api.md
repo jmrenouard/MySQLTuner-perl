@@ -24,7 +24,7 @@ output contract for AI integrations.
 | `READ_ONLY` | `false` | Blocks `apply_recommendation` and `rollback_recommendation` when `true`/`1`/`yes` |
 | `MYSQLTUNER_PL` | `mysqltuner.pl` | Path to `mysqltuner.pl` binary |
 | `DB_HOST` / `DB_PORT` | unset | Optional target database host and port passed to CLI and `mysql` client |
-| `DB_USER` / `DB_PASSWORD` | unset | Optional database credentials (`DB_PASSWORD` passed via `MYSQL_PWD` subprocess env, never CLI args) |
+| `DB_USER` / `DB_PASSWORD` | unset | Optional database credentials (`DB_PASSWORD` passed via `MYSQL_PWD` subprocess env, never CLI arguments) |
 | `MCP_AUTH_TOKEN` | unset | Optional HTTP `Authorization: Bearer <token>` secret for `--sse` mode (constant-time `hmac.compare_digest`) |
 | `MCP_SUBPROCESS_TIMEOUT` | `120` | Timeout in seconds enforced on `mysqltuner.pl` and `mysql` subprocess calls |
 | `MCP_MAX_BODY_BYTES` | `1048576` | Maximum `POST /message` request body size in bytes (`400` invalid/negative, `413` oversized) |

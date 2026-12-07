@@ -369,16 +369,17 @@ class TestMCPSSEServerSecurityAndRouting(unittest.TestCase):
         self.assertEqual(rpc_data["id"], "sse-init-1")
         self.assertEqual(rpc_data["result"]["protocolVersion"], "2024-11-05")
 
-        # 3. Unknown sessionId returns 404
-        post_conn.request(
-            "POST",
-            "/message?sessionId=nonexistent-session-id",
-            body=req_payload,
-            headers={"Content-Type": "application/json"},
-        )
-        unknown_resp = post_conn.getresponse()
-        unknown_resp.read()
-        self.assertEqual(unknown_resp.status, 404)
+        # 3. Unknown or empty sessionId returns 404
+        for bad_path in ("/message?sessionId=nonexistent-session-id", "/message?sessionId="):
+            post_conn.request(
+                "POST",
+                bad_path,
+                body=req_payload,
+                headers={"Content-Type": "application/json"},
+            )
+            unknown_resp = post_conn.getresponse()
+            unknown_resp.read()
+            self.assertEqual(unknown_resp.status, 404, f"Expected 404 for {bad_path}")
 
         # 4. Synchronous POST /message without sessionId preserves HTTP 200 JSON response
         post_conn.request(
@@ -395,6 +396,34 @@ class TestMCPSSEServerSecurityAndRouting(unittest.TestCase):
 
         post_conn.close()
         sse_conn.close()
+
+
+class TestMCPRollbackAllowlist(unittest.TestCase):
+    def test_apply_and_rollback_reject_disallowed_variable_name(self):
+        orig_ro = mcp_server.READ_ONLY
+        try:
+            mcp_server.READ_ONLY = False
+            res_apply = mcp_server.handle_apply_recommendation({
+                "statement": "SET GLOBAL slow_query_log = ON",
+                "variable_name": "general_log_file",
+            })
+            self.assertTrue(res_apply.get("isError"))
+            self.assertIn("allowlist", res_apply["content"][0]["text"].lower())
+
+            with mock.patch.object(
+                mcp_server,
+                "load_state",
+                return_value={
+                    "applied": [
+                        {"id": "999", "variable_name": "read_only", "old_value": "OFF"}
+                    ]
+                },
+            ):
+                res_rb = mcp_server.handle_rollback_recommendation({"statement_id": "999"})
+            self.assertTrue(res_rb.get("isError"))
+            self.assertIn("allowlist", res_rb["content"][0]["text"].lower())
+        finally:
+            mcp_server.READ_ONLY = orig_ro
 
 
 if __name__ == "__main__":

@@ -30,7 +30,17 @@ READ_ONLY = os.environ.get("READ_ONLY", "false").lower() in ("true", "1", "yes")
 MYSQLTUNER_SCRIPT = os.environ.get("MYSQLTUNER_PL", "mysqltuner.pl")
 SERVER_VERSION = "2.9.5"
 PROTOCOL_VERSION = "2024-11-05"
-MAX_POST_BODY_BYTES = int(os.environ.get("MCP_MAX_BODY_BYTES", str(1_048_576)))
+def _get_max_post_body_bytes():
+    """Return positive integer maximum request body size in bytes."""
+    raw = os.environ.get("MCP_MAX_BODY_BYTES", str(1_048_576))
+    try:
+        val = int(raw)
+        return val if val > 0 else 1_048_576
+    except (TypeError, ValueError):
+        return 1_048_576
+
+
+MAX_POST_BODY_BYTES = _get_max_post_body_bytes()
 
 STATE_FILE = os.path.join(CACHE_DIR, "state.json")
 LATEST_JSON = os.path.join(CACHE_DIR, "latest.json")
@@ -38,31 +48,44 @@ LATEST_HTML = os.path.join(CACHE_DIR, "latest.html")
 
 CACHE_LOCK = threading.Lock()
 STATE_LOCK = threading.RLock()
+_CACHE_INIT_LOCK = threading.RLock()
+_FALLBACK_CACHE_DIR = None
 
 
 def ensure_cache_dir():
-    """Lazily initialize the cache directory with a safe non-root temp fallback."""
-    global CACHE_DIR, STATE_FILE, LATEST_JSON, LATEST_HTML
-    target_dir = CACHE_DIR
-    try:
-        os.makedirs(target_dir, exist_ok=True)
-        if os.access(target_dir, os.W_OK):
-            return target_dir
-    except OSError:
-        pass
+    """Lazily initialize the cache directory with a secure private temp fallback."""
+    global CACHE_DIR, STATE_FILE, LATEST_JSON, LATEST_HTML, _FALLBACK_CACHE_DIR
+    with _CACHE_INIT_LOCK:
+        target_dir = os.path.normpath(CACHE_DIR)
+        try:
+            os.makedirs(target_dir, exist_ok=True)
+            if os.access(target_dir, os.W_OK):
+                return CACHE_DIR
+        except OSError:
+            pass
 
-    uid_suffix = os.getuid() if hasattr(os, "getuid") else "user"
-    fallback_dir = os.path.join(tempfile.gettempdir(), f"mysqltuner-mcp-{uid_suffix}")
-    os.makedirs(fallback_dir, exist_ok=True)
-    if CACHE_DIR == target_dir:
-        CACHE_DIR = fallback_dir
-        if os.path.dirname(STATE_FILE) == target_dir:
-            STATE_FILE = os.path.join(fallback_dir, "state.json")
-        if os.path.dirname(LATEST_JSON) == target_dir:
-            LATEST_JSON = os.path.join(fallback_dir, "latest.json")
-        if os.path.dirname(LATEST_HTML) == target_dir:
-            LATEST_HTML = os.path.join(fallback_dir, "latest.html")
-    return fallback_dir
+        if _FALLBACK_CACHE_DIR is None or not os.path.isdir(_FALLBACK_CACHE_DIR):
+            uid_suffix = os.getuid() if hasattr(os, "getuid") else "user"
+            _FALLBACK_CACHE_DIR = tempfile.mkdtemp(prefix=f"mysqltuner-mcp-{uid_suffix}-")
+        fallback_dir = _FALLBACK_CACHE_DIR
+
+        if os.path.normpath(CACHE_DIR) == target_dir:
+            old_state_file = STATE_FILE
+            new_state_file = os.path.join(fallback_dir, "state.json")
+            if os.path.isfile(old_state_file) and not os.path.exists(new_state_file):
+                try:
+                    with open(old_state_file, "r", encoding="utf-8") as sf:
+                        _atomic_write_text(new_state_file, sf.read())
+                except OSError:
+                    pass
+            CACHE_DIR = fallback_dir
+            if os.path.normpath(os.path.dirname(STATE_FILE)) == target_dir:
+                STATE_FILE = new_state_file
+            if os.path.normpath(os.path.dirname(LATEST_JSON)) == target_dir:
+                LATEST_JSON = os.path.join(fallback_dir, "latest.json")
+            if os.path.normpath(os.path.dirname(LATEST_HTML)) == target_dir:
+                LATEST_HTML = os.path.join(fallback_dir, "latest.html")
+        return fallback_dir
 
 
 def _get_subprocess_timeout():
@@ -413,11 +436,12 @@ def handle_apply_recommendation(arguments):
     var_name = arguments.get("variable_name")
     old_value = None
     if var_name:
-        # Validate variable name characters (alphanumeric and underscore only)
-        if re.match(r'^[a-zA-Z0-9_]+$', var_name):
-            success, val = run_db_query(f"SELECT @@global.{var_name}")
-            if success:
-                old_value = val
+        # Validate variable name characters and safe tuning allowlist
+        if not isinstance(var_name, str) or not re.match(r'^[a-zA-Z0-9_]+$', var_name) or var_name.lower() not in SAFE_SET_GLOBAL_VARS:
+            return {"isError": True, "content": [{"type": "text", "text": f"Safety verification failed: variable_name '{var_name}' is not in the safe tuning allowlist."}]}
+        success, val = run_db_query(f"SELECT @@global.{var_name}")
+        if success:
+            old_value = val
 
     success, err = run_db_query(clean_stmt)
     if not success:
@@ -463,8 +487,8 @@ def handle_rollback_recommendation(arguments):
         old_value = target.get("old_value")
 
         if var_name and old_value is not None:
-            if not re.match(r'^[a-zA-Z0-9_]+$', var_name):
-                return {"isError": True, "content": [{"type": "text", "text": f"Invalid variable name in state: {var_name}"}]}
+            if not isinstance(var_name, str) or not re.match(r'^[a-zA-Z0-9_]+$', var_name) or var_name.lower() not in SAFE_SET_GLOBAL_VARS:
+                return {"isError": True, "content": [{"type": "text", "text": f"Variable '{var_name}' in state is not in the safe tuning allowlist."}]}
             # Safely quote string or numeric
             if isinstance(old_value, (int, float)) or str(old_value).isdigit():
                 rollback_stmt = f"SET GLOBAL {var_name} = {old_value}"
@@ -1138,16 +1162,15 @@ def dispatch_jsonrpc(req_raw):
 
         content = ""
         mime = "text/plain"
-        target_path = None
-        if uri == "mysqltuner://reports/latest.json":
-            target_path = LATEST_JSON
-            mime = "application/json"
-        elif uri == "mysqltuner://reports/latest.html":
-            target_path = LATEST_HTML
-            mime = "text/html"
-
         with CACHE_LOCK:
             ensure_cache_dir()
+            target_path = None
+            if uri == "mysqltuner://reports/latest.json":
+                target_path = LATEST_JSON
+                mime = "application/json"
+            elif uri == "mysqltuner://reports/latest.html":
+                target_path = LATEST_HTML
+                mime = "text/html"
             if target_path and os.path.exists(target_path):
                 try:
                     with open(target_path, "r", encoding="utf-8") as f:
@@ -1183,6 +1206,16 @@ def dispatch_jsonrpc(req_raw):
 class MCPSSEHandler(BaseHTTPRequestHandler):
     sessions = {}
     sessions_lock = threading.Lock()
+
+    def setup(self):
+        if hasattr(self.request, "settimeout"):
+            try:
+                read_timeout = float(os.environ.get("MCP_HTTP_READ_TIMEOUT", "30"))
+                if read_timeout > 0:
+                    self.request.settimeout(read_timeout)
+            except (TypeError, ValueError, OSError):
+                pass
+        super().setup()
 
     def log_message(self, format, *args):
         # Suppress noisy standard HTTP logging to stdout
@@ -1233,19 +1266,19 @@ class MCPSSEHandler(BaseHTTPRequestHandler):
         parsed = urllib.parse.urlparse(self.path)
         if parsed.path == "/sse":
             session_id = str(uuid.uuid4())
-            session_queue = queue.Queue()
+            session_queue = queue.Queue(maxsize=256)
             with MCPSSEHandler.sessions_lock:
                 MCPSSEHandler.sessions[session_id] = session_queue
 
-            self.send_response(200)
-            self.send_header("Content-Type", "text/event-stream")
-            self.send_header("Cache-Control", "no-cache")
-            self.send_header("Connection", "keep-alive")
-            self.end_headers()
-
-            # Announce endpoint event per MCP 2024-11-05 SSE specification
-            endpoint_msg = f"event: endpoint\ndata: /message?sessionId={session_id}\n\n"
             try:
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream")
+                self.send_header("Cache-Control", "no-cache")
+                self.send_header("Connection", "keep-alive")
+                self.end_headers()
+
+                # Announce endpoint event per MCP 2024-11-05 SSE specification
+                endpoint_msg = f"event: endpoint\ndata: /message?sessionId={session_id}\n\n"
                 self.wfile.write(endpoint_msg.encode("utf-8"))
                 self.wfile.flush()
 
@@ -1303,9 +1336,8 @@ class MCPSSEHandler(BaseHTTPRequestHandler):
                 self._send_json_response(400, {"error": "Request body must be valid UTF-8"})
                 return
 
-            query_params = urllib.parse.parse_qs(parsed.query)
+            query_params = urllib.parse.parse_qs(parsed.query, keep_blank_values=True)
             session_id = query_params.get("sessionId", [None])[0]
-            session_queue = None
             if session_id is not None:
                 with MCPSSEHandler.sessions_lock:
                     session_queue = MCPSSEHandler.sessions.get(session_id)
@@ -1315,10 +1347,19 @@ class MCPSSEHandler(BaseHTTPRequestHandler):
 
             resp, is_notification = dispatch_jsonrpc(body)
 
-            if session_queue is not None:
-                if not is_notification and resp is not None:
-                    sse_event = f"event: message\ndata: {json.dumps(resp)}\n\n"
-                    session_queue.put(sse_event)
+            if session_id is not None:
+                with MCPSSEHandler.sessions_lock:
+                    active_queue = MCPSSEHandler.sessions.get(session_id)
+                    if active_queue is None:
+                        self._send_json_response(404, {"error": f"Unknown or expired sessionId: {session_id}"})
+                        return
+                    if not is_notification and resp is not None:
+                        sse_event = f"event: message\ndata: {json.dumps(resp)}\n\n"
+                        try:
+                            active_queue.put_nowait(sse_event)
+                        except queue.Full:
+                            self._send_json_response(503, {"error": "SSE session queue full"})
+                            return
                 self.send_response(202)
                 self.end_headers()
             elif is_notification:
