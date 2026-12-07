@@ -440,8 +440,9 @@ def handle_apply_recommendation(arguments):
         if not isinstance(var_name, str) or not re.match(r'^[a-zA-Z0-9_]+$', var_name) or var_name.lower() not in SAFE_SET_GLOBAL_VARS:
             return {"isError": True, "content": [{"type": "text", "text": f"Safety verification failed: variable_name '{var_name}' is not in the safe tuning allowlist."}]}
         success, val = run_db_query(f"SELECT @@global.{var_name}")
-        if success:
-            old_value = val
+        if not success:
+            return {"isError": True, "content": [{"type": "text", "text": f"Baseline capture failed for '{var_name}': {val}"}]}
+        old_value = val
 
     success, err = run_db_query(clean_stmt)
     if not success:
@@ -1385,7 +1386,10 @@ def run_sse_server(host="127.0.0.1", port=8000):
     finally:
         with MCPSSEHandler.sessions_lock:
             for q in MCPSSEHandler.sessions.values():
-                q.put(None)
+                try:
+                    q.put_nowait(None)
+                except queue.Full:
+                    pass
             MCPSSEHandler.sessions.clear()
         server.server_close()
 

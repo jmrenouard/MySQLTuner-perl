@@ -422,6 +422,21 @@ class TestMCPRollbackAllowlist(unittest.TestCase):
                 res_rb = mcp_server.handle_rollback_recommendation({"statement_id": "999"})
             self.assertTrue(res_rb.get("isError"))
             self.assertIn("allowlist", res_rb["content"][0]["text"].lower())
+
+            # Failed/timed-out baseline lookup must abort before mutating DB or state.json
+            with mock.patch.object(
+                mcp_server,
+                "run_db_query",
+                return_value=(False, json.dumps({"error": "timeout", "message": "Database query timed out after 7s."})),
+            ) as mock_query, mock.patch.object(mcp_server, "save_state") as mock_save:
+                res_abort = mcp_server.handle_apply_recommendation({
+                    "statement": "SET GLOBAL slow_query_log = ON",
+                    "variable_name": "slow_query_log",
+                })
+            self.assertTrue(res_abort.get("isError"))
+            self.assertIn("Baseline capture failed", res_abort["content"][0]["text"])
+            self.assertEqual(mock_query.call_count, 1)
+            mock_save.assert_not_called()
         finally:
             mcp_server.READ_ONLY = orig_ro
 
