@@ -129,6 +129,7 @@ if (@syntax_warnings) {
         }
     }
     print "\n";
+    exit 1;
 } else {
     print "[OK] Compile Check: All files parsed cleanly.\n\n";
 }

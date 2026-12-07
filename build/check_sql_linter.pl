@@ -90,7 +90,7 @@ sub looks_like_sql {
 
     # Structural SQL checks by leading verb
     return 1 if $sql =~ /^\s*SELECT\b.*\bFROM\s+(?!the\b|a\b|an\b|this\b|that\b|your\b|our\b|its\b|their\b|all\b|any\b|each\b|every\b|some\b|many\b|which\b)[`"\w(]/i;
-    return 1 if $sql =~ /^\s*SELECT\b\s*(?:COUNT\s*\(|SUM\s*\(|VERSION\s*\(|@@|\*)/i;
+    return 1 if $sql =~ /^\s*SELECT\b\s*(?:\(|~0|\d+|['"]|COUNT\s*\(|SUM\s*\(|VERSION\s*\(|@@|\*)/i;
     return 1 if $sql =~ /^\s*SHOW\s+(?:GLOBAL\s+|SESSION\s+)?(?:VARIABLES|STATUS|DATABASES|TABLES|ENGINES|PLUGINS|SLAVE|REPLICA|MASTER|BINARY|PROCESSLIST|ENGINE|WARNINGS|ERRORS|GRANTS|CREATE|INDEX|COLUMNS|FIELDS|CHARACTER|COLLATION)\b/i;
     return 1 if $sql =~ /^\s*(?:INSERT\s+INTO|UPDATE\s+\S+\s+SET|DELETE\s+FROM|CREATE\s+(?:TABLE|DATABASE|INDEX|VIEW|USER)|ALTER\s+(?:TABLE|DATABASE|USER)|DROP\s+(?:TABLE|DATABASE|INDEX|VIEW|USER))\b/i;
 

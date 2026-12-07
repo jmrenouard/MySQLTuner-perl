@@ -85,12 +85,13 @@ subtest 'Dead build artifacts removed and Makefile targets hardened' => sub {
 };
 
 subtest 'pull_request.yml targets supported MySQL 8.4 and MariaDB 11.4 and runs test-triage' => sub {
-    plan tests => 5;
+    plan tests => 6;
 
     my $wf = slurp( File::Spec->catfile( $ROOT, '.github', 'workflows', 'pull_request.yml' ) );
-    like( $wf, qr/image:\s*mysql.*version:\s*'8\.4'/s, 'pull_request.yml includes MySQL 8.4' );
-    like( $wf, qr/image:\s*mariadb.*version:\s*'11\.4'/s, 'pull_request.yml includes MariaDB 11.4' );
+    like( $wf, qr/-\s+vendor:\s+MySQL\s*\n\s+image:\s+mysql\s*\n\s+version:\s+'8\.4'/m, 'pull_request.yml pairs vendor MySQL with image mysql:8.4' );
+    like( $wf, qr/-\s+vendor:\s+MariaDB\s*\n\s+image:\s+mariadb\s*\n\s+version:\s+'11\.4'/m, 'pull_request.yml pairs vendor MariaDB with image mariadb:11.4' );
     unlike( $wf, qr/MYSQL_VERSION:\s*\[5\.7,\s*8\.0\]/, 'pull_request.yml no longer uses EOL MySQL 5.7/8.0 matrix' );
+    unlike( $wf, qr/version:\s*['"]?(?:5\.7|8\.0)['"]?/, 'pull_request.yml excludes EOL MySQL 5.7 and 8.0 matrix entries' );
     like( $wf, qr/make test-triage/, 'pull_request.yml runs make test-triage' );
     like( $wf, qr/mariadb-admin ping/, 'pull_request.yml uses mariadb-admin healthcheck for MariaDB 11.4' );
 };

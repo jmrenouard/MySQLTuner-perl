@@ -53,7 +53,7 @@ EOF
 };
 
 subtest 'Real SQL Violations Exit Non-Zero' => sub {
-    plan tests => 6;
+    plan tests => 8;
 
     # 1. Unbalanced parentheses in a complete SQL query
     {
@@ -63,6 +63,16 @@ subtest 'Real SQL Violations Exit Non-Zero' => sub {
         my ( $rc, $out ) = run_linter( '--file', qq{"$tmp"} );
         isnt( $rc, 0, "Unbalanced parentheses exits non-zero" );
         like( $out, qr/ERROR \[SQL Linter\].*Unbalanced parentheses/i, "Reports unbalanced parentheses error" );
+    }
+
+    # 1b. Standalone scalar SELECT with unbalanced parentheses via custom helper
+    {
+        my ( $fh, $tmp ) = tempfile( SUFFIX => '.pl', UNLINK => 1 );
+        print {$fh} qq{my \$r = custom_query("SELECT (1");\n};
+        close $fh;
+        my ( $rc, $out ) = run_linter( '--file', qq{"$tmp"} );
+        isnt( $rc, 0, "Standalone scalar SELECT with unbalanced parentheses exits non-zero" );
+        like( $out, qr/ERROR \[SQL Linter\].*Unbalanced parentheses/i, "Reports unbalanced parentheses on standalone scalar SELECT" );
     }
 
     # 2. Forbidden COUNT_STAR on events_errors_summary_global_by_error

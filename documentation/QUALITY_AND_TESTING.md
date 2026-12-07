@@ -147,7 +147,7 @@ graph TD
     
     subgraph "Job: test_help"
         B1["Checkout Repo"] --> B2["Inject .my.cnf"]
-        B2 --> B3["Start MySQL 5.7 and 8.0"]
+        B2 --> B3["Start MySQL 8.4 and MariaDB 11.4"]
         B3 --> B4["Run mysqltuner.pl --help"]
         B4 --> B5{"Check warnings"}
         B5 -->|Found warnings| B6["Fail Build"]
@@ -156,7 +156,7 @@ graph TD
 
     subgraph "Job: test_with_empty_db"
         C1["Checkout Repo"] --> C2["Inject .my.cnf"]
-        C2 --> C3["Start MySQL 5.7 and 8.0"]
+        C2 --> C3["Start MySQL 8.4 and MariaDB 11.4"]
         C3 --> C4["Run mysqltuner.pl --verbose"]
         C4 --> C5{"Check warnings"}
         C5 -->|Found warnings| C6["Fail Build"]
@@ -168,6 +168,7 @@ graph TD
         D2 --> D3["Run EOL Synchronization Check"]
         D3 --> D4["Run unit-tests via audit_tests.pl"]
         D4 --> D5["Audit test logs for warnings"]
+        D5 --> D6["Run Issue Triage tests via make test-triage"]
     end
 ```
 
@@ -175,7 +176,7 @@ graph TD
 
 #### 1. Job: `test_help`
 - **Runs on**: `ubuntu-latest`
-- **Environment**: Matrix testing MySQL `5.7` and `8.0` containers.
+- **Environment**: Matrix testing MySQL `8.4` and MariaDB `11.4` containers.
 - **Objective**: Verifies the CLI can print help and basic information on a fresh system without emitting syntax or runtime errors.
 - **Detailed Steps**:
   1. Checkout code (`actions/checkout@v7`).
@@ -189,7 +190,7 @@ graph TD
 
 #### 2. Job: `test_with_empty_db`
 - **Runs on**: `ubuntu-latest`
-- **Environment**: Matrix testing MySQL `5.7` and `8.0` containers.
+- **Environment**: Matrix testing MySQL `8.4` and MariaDB `11.4` containers.
 - **Objective**: Evaluates connection, privilege auditing, and default configuration analysis against an empty database.
 - **Detailed Steps**:
   1. Checkout code.
@@ -219,6 +220,11 @@ graph TD
      make unit-tests
      ```
      This executes `build/audit_tests.pl` which runs `prove -r tests/` and scans the test stream output for uninitialized values, syntax issues, and runtime execution errors.
+  5. **Run Issue Triage unit tests**:
+     ```bash
+     make test-triage
+     ```
+     Executes Python and Perl Issue Triage unit test suites.
 
 
 ## 🗺️ Verification Traceability Matrix
