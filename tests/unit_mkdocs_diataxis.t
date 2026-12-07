@@ -632,14 +632,13 @@ subtest 'Subtest 6: Live mkdocs build --strict smoke test' => sub {
 # Subtest 7: Live --list-indicators parity with capabilities-and-indicators.md
 # ===========================================================================
 subtest 'Subtest 7: Live --list-indicators parity with capabilities-and-indicators.md' => sub {
-    require JSON::PP;
     my $script  = File::Spec->catfile( $PROJECT_ROOT, 'mysqltuner.pl' );
     my $tmp_dir = tempdir( CLEANUP => 1 );
     my $err_log = File::Spec->catfile( $tmp_dir, 'stderr.log' );
     my $json_raw = qx("$^X" "$script" --list-indicators --json 2>"$err_log");
     my $rc = $? >> 8;
     is( $rc, 0, 'mysqltuner.pl --list-indicators --json exits 0' );
-    my $data = eval { JSON::PP::decode_json($json_raw) };
+    my $data = eval { decode_json($json_raw) };
     my $decoded_ok = ref($data) eq 'HASH' && ref( $data->{summary} ) eq 'HASH';
     ok( $decoded_ok, 'Decoded live indicator summary JSON without stderr contamination' )
       or return;
@@ -666,6 +665,11 @@ subtest 'Subtest 8: audit_specifications.pl emits resolvable relative links with
     print $sfh "---\ntest_file: tests/unit_mkdocs_diataxis.t\n---\n# Specification: Sample\n\n## Goal\nVerify relative links.\n\n## Verification\nRun prove.\n";
     close $sfh;
 
+    my $none_spec = File::Spec->catfile( $spec_dir, 'none_spec.md' );
+    open my $nfh, '>', $none_spec or die "open $none_spec: $!";
+    print $nfh "---\ntest_file: none\n---\n# Specification: Doc Only\n\n## Goal\nVerify test_file none handling.\n\n## Verification\nRun prove.\n";
+    close $nfh;
+
     my $mock_qa = File::Spec->catfile( $sandbox, 'QUALITY_AND_TESTING.md' );
     open my $qfh, '>', $mock_qa or die "open $mock_qa: $!";
     print $qfh "# QA\n<!-- SPEC_TEST_MATRIX_START -->\n<!-- SPEC_TEST_MATRIX_END -->\n";
@@ -683,6 +687,8 @@ subtest 'Subtest 8: audit_specifications.pl emits resolvable relative links with
     unlike( $gen_md, qr{\]\(file://}, 'Generated matrix contains zero file:// URIs' );
     like( $gen_md, qr{\]\(specifications/sample_spec\.md\)}, 'Generated matrix emits relative specifications/sample_spec.md link' );
     like( $gen_md, qr{\]\(\.\./tests/unit_mkdocs_diataxis\.t\)}, 'Generated matrix emits relative ../tests/ link' );
+    like( $gen_md, qr{\|\s*none\s*\|}, 'Generated matrix preserves literal none without broken link' );
+    unlike( $gen_md, qr{\[none\]\(\.\./none\)}, 'Generated matrix does not emit broken ../none link' );
 
     # 8b. Verify every relative Markdown link in documentation/QUALITY_AND_TESTING.md resolves on disk
     my $qa_dir  = File::Spec->catdir( $PROJECT_ROOT, 'documentation' );
@@ -721,6 +727,7 @@ subtest 'Subtest 9: Offline Mermaid PNG fallbacks and hardened check_doc_links.p
         File::Spec->catfile( $docs_dir, '04-explanation', 'deep-dives', 'health-score-and-version-rift.md' ),
     );
     my $png_magic = "\x89PNG\r\n\x1a\n";
+    require File::Basename;
     for my $md (@mmd_files) {
         my $content = slurp_raw($md);
         my @lines   = split /\r?\n/, $content;
@@ -733,11 +740,10 @@ subtest 'Subtest 9: Offline Mermaid PNG fallbacks and hardened check_doc_links.p
             my $k = $j + 1;
             $k++ while $k < @lines && $lines[$k] =~ /^\s*$/;
             my $img_line = ( $k < @lines ) ? $lines[$k] : '';
-            ok( $img_line =~ /^!\[[^\]]+\]\(([^)]+\.png)\)\s*$/, "Mermaid block in $md followed by relative .png image link" );
-            my $rel_png = $1 // '';
-            require File::Basename;
+            my ($rel_png) = ( $img_line =~ /^!\[[^\]]+\]\(([^)]+\.png)\)\s*$/ );
+            ok( defined $rel_png, "Mermaid block in $md followed by relative .png image link" ) or next;
             my $png_abs = File::Spec->rel2abs( $rel_png, File::Basename::dirname($md) );
-            ok( -f $png_abs && -s $png_abs > 100, "Offline PNG fallback exists on disk: $rel_png" );
+            ok( -f $png_abs && -s $png_abs > 100, "Offline PNG fallback exists on disk: $rel_png" ) or next;
             open my $pfh, '<:raw', $png_abs or die "open $png_abs: $!";
             read( $pfh, my $hdr, 8 );
             close $pfh;
@@ -760,6 +766,21 @@ subtest 'Subtest 9: Offline Mermaid PNG fallbacks and hardened check_doc_links.p
     isnt( $? >> 8, 0, 'check_doc_links.pl fails on file:// URI and broken ../MySQLTuner-perl/ link' );
     like( $adv_out, qr/Forbidden file:\/\/ URI/, 'check_doc_links.pl reports forbidden file:// URI' );
     like( $adv_out, qr/Dead link '\.\.\/MySQLTuner-perl\/mysqltuner\.pl'/, 'check_doc_links.pl reports dead ../MySQLTuner-perl/ link' );
+};
+
+# ===========================================================================
+# Subtest 10: supported-versions.md SQL privilege names match mysqltuner.pl
+# ===========================================================================
+subtest 'Subtest 10: supported-versions.md SQL privilege keywords match mysqltuner.pl' => sub {
+    my $sv_md = slurp_raw( File::Spec->catfile( $PROJECT_ROOT, 'docs', '03-reference', 'architecture-specs', 'supported-versions.md' ) );
+    my $mt_pl = slurp_raw( File::Spec->catfile( $PROJECT_ROOT, 'mysqltuner.pl' ) );
+
+    like( $mt_pl, qr/'REPLICATION SLAVE'/,        'mysqltuner.pl requires valid MySQL privilege REPLICATION SLAVE' );
+    like( $mt_pl, qr/'REPLICATION MASTER ADMIN'/, 'mysqltuner.pl requires valid MariaDB privilege REPLICATION MASTER ADMIN' );
+    like( $sv_md, qr/\| MySQL 8\.0\+ \| `[^`]*REPLICATION SLAVE[^`]*` \|/,        'supported-versions.md uses valid MySQL privilege REPLICATION SLAVE' );
+    like( $sv_md, qr/\| MariaDB 10\.5\+ \| `[^`]*REPLICATION MASTER ADMIN[^`]*` \|/, 'supported-versions.md uses valid MariaDB privilege REPLICATION MASTER ADMIN' );
+    unlike( $sv_md, qr/\bREPLICATION REPLICA\b/,      'supported-versions.md forbids invalid SQL keyword REPLICATION REPLICA' );
+    unlike( $sv_md, qr/\bREPLICATION SOURCE ADMIN\b/, 'supported-versions.md forbids invalid SQL keyword REPLICATION SOURCE ADMIN' );
 };
 
 done_testing();
