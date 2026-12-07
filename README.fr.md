@@ -15,7 +15,7 @@
 
 **MySQLTuner** est un script écrit en Perl qui vous permet d'examiner rapidement une installation MySQL et de faire des ajustements pour augmenter les performances et la stabilité. Les variables de configuration actuelles et les données d'état sont récupérées et présentées dans un bref format avec quelques suggestions de performances de base.
 
-**MySQLTuner** prend en charge environ 900+ indicateurs, KPI et recommandations (y compris le score de santé pondéré, la planification prédictive des capacités et l'audit SSL/TLS) pour MySQL/MariaDB/Percona Server dans cette dernière version.
+**MySQLTuner** prend en charge environ 1 100+ indicateurs, KPI et recommandations (y compris le score de santé pondéré, la planification prédictive des capacités et l'audit SSL/TLS) pour MySQL/MariaDB/Percona Server dans cette dernière version.
 
 **MySQLTuner** est activement maintenu et prend en charge de nombreuses configurations telles que [Galera Cluster](https://galeracluster.com/), [TokuDB](https://www.percona.com/software/mysql-database/percona-tokudb), [Schéma de performance](https://github.com/mysql/mysql-sys), les métriques du système d'exploitation Linux, [InnoDB](https://dev.mysql.com/doc/refman/5.7/en/innodb-storage-engine.html), [MyISAM](https://dev.mysql.com/doc/refman/5.7/en/myisam-storage-engine.html), [Aria](https://mariadb.com/docs/server/server-usage/storage-engines/aria/aria-storage-engine), ...
 
@@ -765,7 +765,7 @@ Pour installer ou mettre à niveau vers la dernière version, suivez les instruc
 MySQLTuner et Vagrant (Héritage)
 --
 
-> **Note :** L'environnement de test basé sur Vagrant est considéré comme héritage. Pour les tests modernes, utilisez la suite de tests basée sur Docker via `make test-it` ou `build/test_envs.sh`.
+> **Note :** L'environnement de test basé sur Vagrant est considéré comme héritage. Pour les tests modernes, utilisez la suite de tests basée sur Docker via `make test` ou `build/test_envs.sh`.
 
 **Le fichier Vagrant** est stocké dans le sous-répertoire Vagrant.
 
@@ -774,14 +774,14 @@ MySQLTuner et Vagrant (Héritage)
 MySQLTuner inclut une infrastructure de test basée sur Docker pour la validation multi-versions :
 
 ```bash
-# Créer et démarrer tous les conteneurs de test
-sh build/createTestEnvs.sh
+# Exécuter les conteneurs de référence (mysql84, mariadb1011, percona80)
+make test
 
-# Charger les aides d'environnement
-source build/bashrc
+# Exécuter tous les moteurs de base de données pris en charge
+make test-all
 
-# Se connecter à une base de données spécifique
-mysql_percona80 sakila
+# Exécuter sur un conteneur cible spécifique
+make test-container CONTAINER=mysql_test_84
 ```
 
 **Cibles de test prises en charge** (reportez-vous à [support MariaDB](mariadb_support.md) et [support MySQL](mysql_support.md) pour la matrice de compatibilité actuelle) :

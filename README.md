@@ -15,7 +15,7 @@
 
 **MySQLTuner** is a script written in Perl that allows you to review a MySQL installation quickly and make adjustments to increase performance and stability. The current configuration variables and status data is retrieved and presented in a brief format along with some basic performance suggestions.
 
-**MySQLTuner** supports ~900+ indicators, KPIs, and recommendations (including Weighted Health Score, Predictive Capacity Planning, and SSL/TLS Audit) for MySQL/MariaDB/Percona Server in this latest version.
+**MySQLTuner** supports ~1,100+ indicators, KPIs, and recommendations (including Weighted Health Score, Predictive Capacity Planning, and SSL/TLS Audit) for MySQL/MariaDB/Percona Server in this latest version.
 
 **MySQLTuner** is actively maintained supporting many configurations such as [Galera Cluster](https://galeracluster.com/), [TokuDB](https://www.percona.com/software/mysql-database/percona-tokudb), [Performance schema](https://github.com/mysql/mysql-sys), Linux OS metrics, [InnoDB](https://dev.mysql.com/doc/refman/5.7/en/innodb-storage-engine.html), [MyISAM](https://dev.mysql.com/doc/refman/5.7/en/myisam-storage-engine.html), [Aria](https://mariadb.com/docs/server/server-usage/storage-engines/aria/aria-storage-engine), ...
 
@@ -765,7 +765,7 @@ To install or upgrade to the latest version, follow the official instructions in
 MySQLTuner and Vagrant (Legacy)
 --
 
-> **Note:** The Vagrant-based test environment is considered legacy. For modern testing, use the Docker-based test suite via `make test-it` or `build/test_envs.sh`.
+> **Note:** The Vagrant-based test environment is considered legacy. For modern testing, use the Docker-based test suite via `make test` or `build/test_envs.sh`.
 
 **Vagrant File** is stored in the Vagrant subdirectory.
 
@@ -774,14 +774,14 @@ MySQLTuner and Vagrant (Legacy)
 MySQLTuner includes a Docker-based test infrastructure for multi-version validation:
 
 ```bash
-# Create and start all test containers
-sh build/createTestEnvs.sh
+# Run default baseline containers (mysql84, mariadb1011, percona80)
+make test
 
-# Source environment helpers
-source build/bashrc
+# Run all supported database engines
+make test-all
 
-# Connect to a specific database
-mysql_percona80 sakila
+# Run against a specific target container
+make test-container CONTAINER=mysql_test_84
 ```
 
 **Supported test targets** (refer to [MariaDB support](mariadb_support.md) and [MySQL support](mysql_support.md) for the current compatibility matrix):

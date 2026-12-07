@@ -628,4 +628,36 @@ subtest 'Subtest 6: Live mkdocs build --strict smoke test' => sub {
     }
 };
 
+# ===========================================================================
+# Subtest 7: Live --list-indicators parity with capabilities-and-indicators.md
+# ===========================================================================
+subtest 'Subtest 7: Live --list-indicators parity with capabilities-and-indicators.md' => sub {
+    require JSON::PP;
+    my $script = File::Spec->catfile( $PROJECT_ROOT, 'mysqltuner.pl' );
+    my $json_raw = qx("$^X" "$script" --list-indicators --json 2>&1);
+    my $rc = $? >> 8;
+    is( $rc, 0, 'mysqltuner.pl --list-indicators --json exits 0' );
+    my $data = eval { JSON::PP::decode_json($json_raw) };
+    ok( ref($data) eq 'HASH' && ref( $data->{summary} ) eq 'HASH', 'Decoded live indicator summary JSON' );
+    my $s = $data->{summary};
+    my $cap_md = slurp_raw( File::Spec->catfile( $PROJECT_ROOT, 'docs', '03-reference', 'architecture-specs', 'capabilities-and-indicators.md' ) );
+    like( $cap_md, qr/\|\s*Total Indicators\s*\|\s*`\Q$s->{total}\E`\s*\|/, "capabilities-and-indicators.md total matches live ($s->{total})" );
+    like( $cap_md, qr/\|\s*Efficiency Checks \(`OK`\)\s*\|\s*`\Q$s->{good}\E`\s*\|/, "capabilities-and-indicators.md good matches live ($s->{good})" );
+    like( $cap_md, qr/\|\s*Risk Detections \(`WARN`\)\s*\|\s*`\Q$s->{bad}\E`\s*\|/, "capabilities-and-indicators.md bad matches live ($s->{bad})" );
+    like( $cap_md, qr/\|\s*Information Points \(`INFO`\)\s*\|\s*`\Q$s->{info}\E`\s*\|/, "capabilities-and-indicators.md info matches live ($s->{info})" );
+    like( $cap_md, qr/\|\s*Recommendations \(`REC`\)\s*\|\s*`\Q$s->{rec}\E`\s*\|/, "capabilities-and-indicators.md rec matches live ($s->{rec})" );
+    like( $cap_md, qr/\|\s*Feature Subroutines\s*\|\s*`\Q$s->{features}\E`\s*\|/, "capabilities-and-indicators.md features matches live ($s->{features})" );
+};
+
+# ===========================================================================
+# Subtest 8: audit_specifications.pl emits Git-native relative links (no file://)
+# ===========================================================================
+subtest 'Subtest 8: audit_specifications.pl emits relative links without file:// URIs' => sub {
+    my $qa_path = File::Spec->catfile( $PROJECT_ROOT, 'documentation', 'QUALITY_AND_TESTING.md' );
+    my $qa_md   = slurp_raw($qa_path);
+    unlike( $qa_md, qr{\]\(file:///}, 'documentation/QUALITY_AND_TESTING.md contains zero Markdown file:/// links' );
+    like( $qa_md, qr{\]\(specifications/[^)]+\.md\)}, 'Spec links use Git-native relative specifications/*.md paths' );
+    like( $qa_md, qr{\]\(\.\./tests/[^)]+\)}, 'Test links use Git-native relative ../tests/* paths' );
+};
+
 done_testing();
