@@ -2763,32 +2763,53 @@ sub _shell_quote_safe {
     my ($val) = @_;
     $val //= '';
     return $val if $val =~ m{\A[a-zA-Z0-9._:/][a-zA-Z0-9._:/-]*\z};
+    if ($is_win) {
+        $val =~ s/["\r\n%&|<>^]/ /g;
+        return qq{"$val"};
+    }
     return _shell_quote($val);
+}
+
+# Open a streaming plain or Core-Perl-gzip dump writer, returning ($actual_path, $is_compressed, $fh, $close_cb).
+sub _open_dump_writer {
+    my ( $path, $want_gzip ) = @_;
+    if ($want_gzip) {
+        if ( eval { require IO::Compress::Gzip; 1 } ) {
+            my $gz_path = $path . '.gz';
+            my $z       = IO::Compress::Gzip->new($gz_path)
+              or die
+"Could not open gzip output '$gz_path': $IO::Compress::Gzip::GzipError";
+            return (
+                $gz_path, 1, $z,
+                sub {
+                    $z->close()
+                      or die
+"Could not close gzip output '$gz_path': $IO::Compress::Gzip::GzipError";
+                }
+            );
+        }
+        warn
+          "IO::Compress::Gzip unavailable; writing uncompressed dump '$path'";
+    }
+    open( my $fh, '>', $path )
+      or die "Could not open file '$path': $!";
+    return (
+        $path, 0, $fh,
+        sub {
+            close($fh) or die "Could not close file '$path': $!";
+        }
+    );
 }
 
 # Write plain or gzip-compressed dump output using Core Perl IO::Compress::Gzip or 3-arg open().
 sub _write_dump_output {
     my ( $path, $content, $want_gzip ) = @_;
     $content //= '';
-    if ($want_gzip) {
-        eval { require IO::Compress::Gzip; 1 }
-          or die "IO::Compress::Gzip is required for --compress-dump: $@";
-        my $gz_path = $path . '.gz';
-        my $z       = IO::Compress::Gzip->new($gz_path)
-          or die
-          "Could not open gzip output '$gz_path': $IO::Compress::Gzip::GzipError";
-        print {$z} $content;
-        $z->close()
-          or die
-          "Could not close gzip output '$gz_path': $IO::Compress::Gzip::GzipError";
-        return ( $gz_path, 1 );
-    }
-    open( my $fh, '>', $path )
-      or die "Could not open file '$path': $!";
+    my ( $actual_path, $is_compressed, $fh, $close_cb ) =
+      _open_dump_writer( $path, $want_gzip );
     print {$fh} $content;
-    close($fh)
-      or die "Could not close file '$path': $!";
-    return ( $path, 0 );
+    $close_cb->();
+    return ( $actual_path, $is_compressed );
 }
 
 sub _sql_escape_literal {
@@ -5328,7 +5349,9 @@ sub select_csv_file {
         my_mkdir_p($dir) or warn "Could not create directory '$dir': $!";
     }
 
-    my $csv_content = '';
+    my ( $actual_file, $is_compressed, $fh, $close_cb ) =
+      _open_dump_writer( $tfile, $opt{'compress-dump'} ? 1 : 0 );
+
     for my $l (@result) {
         chomp($l);
         my @fields = split( /\t/, $l, -1 );
@@ -5336,13 +5359,10 @@ sub select_csv_file {
             $field =~ s/"/""/g;
         }
         my $csv_line = join( ',', map { "\"$_\"" } @fields ) . "\n";
-        $csv_content .= $csv_line;
+        print {$fh} $csv_line;
         print $csv_line if $opt{debug};
     }
-
-    my ( $actual_file, $is_compressed ) =
-      _write_dump_output( $tfile, $csv_content,
-        $opt{'compress-dump'} ? 1 : 0 );
+    $close_cb->();
 
   # [REQ-INFRA-03] Ensure restrictive permissions on exported database artifacts
     chmod( 0600, $actual_file ) if -e $actual_file;
@@ -9013,7 +9033,7 @@ sub dump_into_file {
         my $start_time  = get_time();
         $content .= "\n"
           if $file =~ /\.csv$/i && length($content) && $content !~ /\n\z/;
-        my $want_gzip = ( $opt{'compress-dump'} && $file =~ /\.csv$/ ) ? 1 : 0;
+        my $want_gzip = ( $opt{'compress-dump'} && $file =~ /\.csv$/i ) ? 1 : 0;
         my ( $actual_file, $is_compressed ) =
           _write_dump_output( $target_file, $content, $want_gzip );
         my $end_time = get_time();
@@ -12405,9 +12425,9 @@ sub mysql_pfs {
     subheaderprint "Performance schema";
 
     # Performance Schema
-    debugprint "Performance schema is " . $myvar{'performance_schema'};
     $myvar{'performance_schema'} = 'OFF'
       unless defined( $myvar{'performance_schema'} );
+    debugprint "Performance schema is " . $myvar{'performance_schema'};
     if ( $myvar{'performance_schema'} eq 'OFF' ) {
         badprint
           "Performance_schema should be activated (observability issue).";
@@ -17471,7 +17491,9 @@ sub _render_html_report_document {
     my $perf_width = $ctx->{'perf_width'};
     my $sec_width = $ctx->{'sec_width'};
     my $res_width = $ctx->{'res_width'};
-    my $html_content = <<"HTML";
+    my $report_host_html = escape_html($report_host);
+    my $report_port_html = escape_html($report_port);
+    my $html_content     = <<"HTML";
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -17704,7 +17726,7 @@ sub _render_html_report_document {
             <div>
                 <h1 class="text-3xl font-extrabold bg-gradient-to-r from-blue-400 via-cyan-400 to-indigo-400 bg-clip-text text-transparent tracking-tight">MySQLTuner Audit Report</h1>
                 <p class="text-slate-400 mt-1.5 text-sm flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <span><i class="fas fa-database text-blue-400 mr-1.5"></i>$db_ver ($db_comment) at $report_host:$report_port</span>
+                    <span><i class="fas fa-database text-blue-400 mr-1.5"></i>$db_ver ($db_comment) at $report_host_html:$report_port_html</span>
                     <span class="text-slate-700">•</span>
                     <span><i class="fas fa-tools text-indigo-400 mr-1.5"></i>Tuner $tunerversion</span>
                 </p>
@@ -19103,12 +19125,17 @@ sub dump_csv_files {
         my $end_time   = get_time();
         my $duration   = $end_time - $start_time;
 
-        eval {
+        my $write_ok = eval {
             ( $sql_file, $is_compressed ) = _write_dump_output(
                 $sql_file, $dump_sql, $opt{'compress-dump'} ? 1 : 0
             );
             1;
-        } or warn "Unable to write dump file $sql_file: $@";
+        };
+        if ( !$write_ok ) {
+            warn "Unable to write dump file $sql_file: $@";
+            unlink $sql_file, "$sql_file.gz";
+            next;
+        }
         chmod( 0600, $sql_file ) if -e $sql_file;
 
         my $base = basename($sql_file);

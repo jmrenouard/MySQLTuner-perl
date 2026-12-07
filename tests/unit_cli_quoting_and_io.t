@@ -26,8 +26,13 @@ require $helper;
 subtest 'Subtest 1: mysql_setup() safely shell-quotes --host, --socket, --pipe_name, and --protocol' => sub {
     no warnings 'redefine', 'once';
 
-    my $tmpdir = tempdir( CLEANUP => 1 );
-    my $pwn    = File::Spec->catfile( $tmpdir, 'pwned' );
+    my $tmpdir      = tempdir( CLEANUP => 1 );
+    my $pwn         = File::Spec->catfile( $tmpdir, 'pwned' );
+    my $mock_client = File::Spec->catfile( $tmpdir, 'mock_mysql' );
+    open my $mcfh, '>', $mock_client or die "Cannot create $mock_client: $!";
+    print $mcfh "#!/bin/sh\nexit 0\n";
+    close $mcfh;
+    chmod 0755, $mock_client;
 
     my @cases = (
         {
@@ -74,14 +79,16 @@ subtest 'Subtest 1: mysql_setup() safely shell-quotes --host, --socket, --pipe_n
             return "";
         };
 
-        local $main::mysqlcmd      = '/usr/bin/mysql';
-        local $main::mysqladmincmd = '/usr/bin/mysqladmin';
+        local $main::mysqlcmd      = $mock_client;
+        local $main::mysqladmincmd = $mock_client;
         local $main::remotestring  = '';
         local $main::mysqllogin    = '';
         local %main::opt = (
-            user  => 'root',
-            pass  => 'secret',
-            noask => 1,
+            user          => 'root',
+            pass          => 'secret',
+            noask         => 1,
+            mysqlcmd      => $mock_client,
+            mysqladmincmd => $mock_client,
             %{ $tc->{opts} },
         );
 
@@ -171,7 +178,7 @@ subtest 'Subtest 3: Core Perl IO::Compress::Gzip dump helper works without exter
     ok( gunzip( $gz_out => \$uncompressed ), "IO::Uncompress::Gunzip reads Core gzip output: $GunzipError" );
     is( $uncompressed, "a,b\n1,2\n", 'Decompressed payload matches original bytes' );
 
-    # 2. dump_into_file with .csv under --compress-dump=1 without gzip binary
+    # 2. dump_into_file with .csv and uppercase .CSV under --compress-dump=1 without gzip binary
     main::dump_into_file( 'metrics.csv', "k,v\nx,42" );
     my $csv_gz = File::Spec->catfile( $tmpdir, 'metrics.csv.gz' );
     ok( -f $csv_gz, 'dump_into_file creates .csv.gz without external gzip binary' );
@@ -179,6 +186,9 @@ subtest 'Subtest 3: Core Perl IO::Compress::Gzip dump helper works without exter
     ok( gunzip( $csv_gz => \$csv_plain ), 'dump_into_file .csv.gz decompresses cleanly' );
     is( $csv_plain, "k,v\nx,42\n", 'dump_into_file .csv.gz preserves trailing newline and content' );
     is( $main::exported_manifest{'metrics.csv.gz'}{'compressed'}, 1, 'Manifest marks metrics.csv.gz as compressed' );
+
+    main::dump_into_file( 'UPPER.CSV', "a,b\n1,2" );
+    ok( -f File::Spec->catfile( $tmpdir, 'UPPER.CSV.gz' ), 'dump_into_file compresses uppercase .CSV case-insensitively' );
 
     # 3. select_csv_file under --compress-dump=1 without gzip binary
     my $sel_csv = File::Spec->catfile( $tmpdir, 'query_out.csv' );
