@@ -192,7 +192,10 @@ foreach my $file ( sort @md_files ) {
         }
         next if $in_code_block;
 
-        while ( $line =~ /\[([^\]]+)\]\(([^)]+)\)/g ) {
+        my $scan_line = $line;
+        $scan_line =~ s/`([^`]*)`/index($1, '](') >= 0 ? '' : "`$1`"/ge;
+
+        while ( $scan_line =~ /\[([^\]]+)\]\(([^)]+)\)/g ) {
             my ( $text, $link ) = ( $1, $2 );
             $links_audited++;
 
@@ -222,8 +225,6 @@ foreach my $file ( sort @md_files ) {
 
             # Skip web URLs and pure anchors
             next if $link =~ /^(?:https?:\/\/|http:|https:|#)/i;
-            next if $link =~ /^\/?brain\//;
-            next if $link =~ /^(?:path|file:\/\/\/path)/; # Example patterns in documentation
 
             # Reject workstation-specific file:// URIs in active documentation
             if ( $link =~ /^file:/i ) {
