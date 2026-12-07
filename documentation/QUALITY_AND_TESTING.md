@@ -28,11 +28,10 @@ All scripts supporting project compliance, validation, and testing reside in the
 | **Release Pre-Flight Validator** | [validate_release.pl](../build/validate_release.pl) | Validates critical files, version synchronization, and release notes existence. | None | `perl build/validate_release.pl` |
 | **Roadmap Schema Validator** | [validate_roadmap.pl](../build/validate_roadmap.pl) | Validates ROADMAP.md schema, phase statuses, and documentation links. | None | `perl build/validate_roadmap.pl` |
 | **Sample Database Fetcher** | [fetchSampleDatabases.sh](../build/fetchSampleDatabases.sh) | Downloads standard databases (like employees) for lab schema injection. | None | `bash build/fetchSampleDatabases.sh` |
-| **Mock Refactoring Tool** | [refactor_mocks.pl](../build/refactor_mocks.pl) | Utility to update mocks and SQL query responses in legacy unit tests. | None | `perl build/refactor_mocks.pl` |
 | **Spec Auditor** | [audit_specifications.pl](../build/audit_specifications.pl) | Parses specifications to check headings, local links, YAML frontmatter, and updates matrix. | None | `perl build/audit_specifications.pl` |
 | **LTS Auto-Bumper** | [lts_autobump.pl](../build/lts_autobump.pl) | Automatically audits endoflife.date cycles and updates supported LTS lists in mysqltuner.pl and test files. | None | `perl build/lts_autobump.pl` |
 
-*(Note: Data and template assets like `mysql_mariadb_cve_full.csv`, `configimg.conf`, and `mysqltuner.spec.tpl` are documented below).*
+*(Note: Packaging template `mysqltuner.spec.tpl` is documented below).*
 
 ---
 
@@ -130,8 +129,6 @@ Queries endoflife.date APIs, matches supported cycles, and updates the validatio
 ### 8. Auxiliary & Package Build Assets
 - **Docker Publisher** ([publishtodockerhub.sh](../build/publishtodockerhub.sh)): Automatically handles docker tag builds and publisher hooks.
 - **RPM Builder** ([build_rpm.sh](../build/build_rpm.sh) & [mysqltuner.spec.tpl](../build/mysqltuner.spec.tpl)): Packages MySQLTuner for RedHat/CentOS platforms.
-- **Config & Data Assets** ([configimg.conf](../build/configimg.conf) & [mysql_mariadb_cve_full.csv](../build/mysql_mariadb_cve_full.csv)): Database image manifests and static CVE list.
-- **Mock Refactorer** ([refactor_mocks.pl](../build/refactor_mocks.pl)): Batch refactors query responses in legacy unit test specs.
 - **Release Gen** ([release_gen.pl](../build/release_gen.pl)): Pure Perl script that aggregates changelogs and git logs to compile release notes.
 
 ---

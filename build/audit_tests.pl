@@ -242,6 +242,7 @@ if (@warnings) {
             last;
         }
     }
+    exit 1;
 }
 
 if ($exit_code != 0) {
