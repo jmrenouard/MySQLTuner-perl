@@ -20,6 +20,10 @@ on:
       - "tests/unit_mkdocs_diataxis.t"
       - "tests/unit_docs_tutorials_howtos.t"
       - "tests/unit_docs_tutorials_howtos.py"
+      - "tests/unit_doc_commands_sync.t"
+      - "mysqltuner.pl"
+      - "build/mcp_server.py"
+      - "Makefile"
       - "releases/**"
       - "CURRENT_VERSION.txt"
       - "mysql_support.md"
@@ -30,6 +34,7 @@ on:
   push:
     branches:
       - master
+      - "v*"
     paths:
       - "docs/**"
       - "mkdocs.yml"
@@ -45,6 +50,10 @@ on:
       - "tests/unit_mkdocs_diataxis.t"
       - "tests/unit_docs_tutorials_howtos.t"
       - "tests/unit_docs_tutorials_howtos.py"
+      - "tests/unit_doc_commands_sync.t"
+      - "mysqltuner.pl"
+      - "build/mcp_server.py"
+      - "Makefile"
       - "releases/**"
       - "CURRENT_VERSION.txt"
       - "mysql_support.md"
@@ -73,7 +82,7 @@ jobs:
           pip install -r requirements-docs.txt
 
       - name: Run documentation structure, link, and style validator
-        run: python3 build/check_diataxis_docs.py docs --strict --mkdocs-config mkdocs.yml
+        run: python3 build/check_diataxis_docs.py docs --strict --check-clarity --check-mermaid-png --check-ste --mkdocs-config mkdocs.yml
 
       - name: Run markdownlint-cli2
         uses: DavidAnson/markdownlint-cli2-action@05f32210e84442804257b2a6f20b273450ec8265 # v19
@@ -92,4 +101,4 @@ jobs:
         run: mkdocs build --strict
 
       - name: Run documentation unit tests
-        run: prove -v tests/unit_mkdocs_diataxis.t tests/unit_docs_tutorials_howtos.t
+        run: prove -v tests/unit_mkdocs_diataxis.t tests/unit_docs_tutorials_howtos.t tests/unit_doc_commands_sync.t
