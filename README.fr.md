@@ -774,14 +774,14 @@ MySQLTuner et Vagrant (Héritage)
 MySQLTuner inclut une infrastructure de test basée sur Docker pour la validation multi-versions :
 
 ```bash
-# Exécuter les conteneurs de référence (mysql84, mariadb1011, percona80)
-make test
+# Exécuter des conteneurs ciblés (ex. mysql84, mariadb114)
+make test CONFIGS="mysql84 mariadb114"
 
 # Exécuter tous les moteurs de base de données pris en charge
 make test-all
 
-# Exécuter sur un conteneur cible spécifique
-make test-container CONTAINER=mysql_test_84
+# Exécuter sur un conteneur en cours d'exécution
+make test-container CONTAINER=my_db
 ```
 
 **Cibles de test prises en charge** (reportez-vous à [support MariaDB](mariadb_support.md) et [support MySQL](mysql_support.md) pour la matrice de compatibilité actuelle) :

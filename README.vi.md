@@ -774,14 +774,14 @@ MySQLTuner và Vagrant (Legacy)
 MySQLTuner bao gồm hạ tầng kiểm thử dựa trên Docker để xác thực đa phiên bản:
 
 ```bash
-# Chạy các container cơ sở mặc định (mysql84, mariadb1011, percona80)
-make test
+# Chạy các container cơ sở cụ thể (ví dụ: mysql84, mariadb114)
+make test CONFIGS="mysql84 mariadb114"
 
 # Chạy tất cả các hệ quản trị cơ sở dữ liệu được hỗ trợ
 make test-all
 
-# Chạy trên một container mục tiêu cụ thể
-make test-container CONTAINER=mysql_test_84
+# Chạy trên một container đang chạy cụ thể
+make test-container CONTAINER=my_db
 ```
 
 **Các mục tiêu kiểm thử được hỗ trợ** (tham khảo [hỗ trợ MariaDB](mariadb_support.md) và [hỗ trợ MySQL](mysql_support.md) để xem ma trận tương thích hiện tại):

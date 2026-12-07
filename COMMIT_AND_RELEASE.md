@@ -85,7 +85,7 @@ Husky enforces validation at commit time:
 The release lifecycle is governed by automated pre-flight checks and note generators to guarantee stability and release integrity.
 
 ### Step 2.1: Open a Release Branch
-Cut a release branch named after the target version (e.g., `v2.8.42`):
+Cut a release branch named after the target version (e.g., `v2.9.5`):
 ```bash
 git checkout -b vX.XX.XX
 ```
@@ -119,7 +119,7 @@ make increment_major_version # Bumps major version (e.g. 2.9.5 -> 3.0.0)
     ```bash
     perl build/release_gen.pl
     ```
-    *Behind the scenes*: This compiles the release summary, diagnostic growth statistics, commit differences, and CLI modifications into [releases/](releases/) (e.g., `releases/v2.9.2.md`).
+    *Behind the scenes*: This compiles the release summary, diagnostic growth statistics, commit differences, and CLI modifications into [releases/](releases/) (e.g., `releases/v2.9.5.md`).
 
 ### Step 2.4: Execute Release Preflight & Compliance Checks
 Run the preflight checks to guarantee zero configuration mismatch and 100% compliance:

@@ -1,6 +1,6 @@
 ---
 trigger: explicit_call
-description: Pre-flight checks before triggering a git-flow release
+description: Pre-flight checks before triggering a release-manager release
 category: tool
 ---
 

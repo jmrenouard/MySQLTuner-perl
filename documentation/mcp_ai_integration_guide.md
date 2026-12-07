@@ -65,7 +65,7 @@ graph TD
 
 ## 🔌 Part 1: Model Context Protocol (MCP) Server Interface
 
-The MySQLTuner MCP server ([build/mcp_server.py](../build/mcp_server.py)) implements the open [Model Context Protocol](https://modelcontextprotocol.io/) specification over standard input/output (`stdio`) transport using JSON-RPC 2.0.
+The MySQLTuner MCP server ([build/mcp_server.py](../build/mcp_server.py)) implements the open [Model Context Protocol](https://modelcontextprotocol.io/) specification over standard input/output (`stdio`) and HTTP Server-Sent Events (`--sse`) transports using JSON-RPC 2.0. In `--sse` mode, set `MCP_AUTH_TOKEN` for `Authorization: Bearer <token>` authentication; when unset, `READ_ONLY` is forced to `true` automatically.
 
 ### 🛠️ Exposed MCP Tools (Actions)
 

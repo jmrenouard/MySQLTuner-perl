@@ -41,6 +41,8 @@ flowchart LR
     RPC --> Clean["6. Clean Up Sandbox"]
 ```
 
+![MCP sandbox flow](../assets/diagrams/ai-mcp-sandbox-lab.png)
+
 ## Step 1: Export the Offline Indicator Catalog
 
 Before starting a database, test offline indicator discovery. This flag needs

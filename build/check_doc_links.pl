@@ -162,6 +162,18 @@ if ( -d $agent_dir ) {
     );
 }
 
+if ( !$ENV{MYSQLTUNER_DOCS_DIR} ) {
+    my $portal_dir = File::Spec->catdir( $PROJECT_ROOT, 'docs' );
+    if ( -d $portal_dir ) {
+        find(
+            sub {
+                push @md_files, $File::Find::name if -f && /\.md$/;
+            },
+            $portal_dir
+        );
+    }
+}
+
 foreach my $file ( sort @md_files ) {
     $files_audited++;
     my $rel_file = File::Spec->abs2rel( $file, $PROJECT_ROOT );
@@ -213,13 +225,17 @@ foreach my $file ( sort @md_files ) {
             next if $link =~ /^\/?brain\//;
             next if $link =~ /^(?:path|file:\/\/\/path)/; # Example patterns in documentation
 
+            # Reject workstation-specific file:// URIs in active documentation
+            if ( $link =~ /^file:/i ) {
+                print STDERR "  [FAIL] $rel_file:$line_num -> Forbidden file:// URI '$link' (use a Git-native relative path)\n";
+                $errors++;
+                next;
+            }
+
             # Clean target link
             my $clean_link = $link;
-            $clean_link =~ s{^file:\/\/\/MySQLTuner-perl\/}{\/};
-            $clean_link =~ s{^file:\/\/MySQLTuner-perl\/}{\/};
-            $clean_link =~ s{^\/MySQLTuner-perl\/}{\/};
-            $clean_link =~ s/^file:\/\///;    # Strip file:// prefix
             $clean_link =~ s/#.*$//;          # Strip anchors
+            $clean_link =~ s/\?.*$//;        # Strip query strings
 
             next if $clean_link eq '';        # Was just an anchor
 
@@ -234,12 +250,6 @@ foreach my $file ( sort @md_files ) {
             }
 
             unless ( -e $target_path ) {
-                # Check if it was an absolute filesystem link with MySQLTuner-perl
-                if ( $clean_link =~ /MySQLTuner-perl\/(.+)$/ ) {
-                    my $alt_path = File::Spec->catfile( $PROJECT_ROOT, $1 );
-                    next if -e $alt_path;
-                }
-
                 # Check if it's an example execution log that might have been pruned
                 next if $clean_link =~ /examples\/\d+_\w+\//;
 

@@ -633,12 +633,16 @@ subtest 'Subtest 6: Live mkdocs build --strict smoke test' => sub {
 # ===========================================================================
 subtest 'Subtest 7: Live --list-indicators parity with capabilities-and-indicators.md' => sub {
     require JSON::PP;
-    my $script = File::Spec->catfile( $PROJECT_ROOT, 'mysqltuner.pl' );
-    my $json_raw = qx("$^X" "$script" --list-indicators --json 2>&1);
+    my $script  = File::Spec->catfile( $PROJECT_ROOT, 'mysqltuner.pl' );
+    my $tmp_dir = tempdir( CLEANUP => 1 );
+    my $err_log = File::Spec->catfile( $tmp_dir, 'stderr.log' );
+    my $json_raw = qx("$^X" "$script" --list-indicators --json 2>"$err_log");
     my $rc = $? >> 8;
     is( $rc, 0, 'mysqltuner.pl --list-indicators --json exits 0' );
     my $data = eval { JSON::PP::decode_json($json_raw) };
-    ok( ref($data) eq 'HASH' && ref( $data->{summary} ) eq 'HASH', 'Decoded live indicator summary JSON' );
+    my $decoded_ok = ref($data) eq 'HASH' && ref( $data->{summary} ) eq 'HASH';
+    ok( $decoded_ok, 'Decoded live indicator summary JSON without stderr contamination' )
+      or return;
     my $s = $data->{summary};
     my $cap_md = slurp_raw( File::Spec->catfile( $PROJECT_ROOT, 'docs', '03-reference', 'architecture-specs', 'capabilities-and-indicators.md' ) );
     like( $cap_md, qr/\|\s*Total Indicators\s*\|\s*`\Q$s->{total}\E`\s*\|/, "capabilities-and-indicators.md total matches live ($s->{total})" );
@@ -650,14 +654,112 @@ subtest 'Subtest 7: Live --list-indicators parity with capabilities-and-indicato
 };
 
 # ===========================================================================
-# Subtest 8: audit_specifications.pl emits Git-native relative links (no file://)
+# Subtest 8: audit_specifications.pl & QUALITY_AND_TESTING.md relative link integrity
 # ===========================================================================
-subtest 'Subtest 8: audit_specifications.pl emits relative links without file:// URIs' => sub {
-    my $qa_path = File::Spec->catfile( $PROJECT_ROOT, 'documentation', 'QUALITY_AND_TESTING.md' );
+subtest 'Subtest 8: audit_specifications.pl emits resolvable relative links without file:// URIs' => sub {
+    # 8a. Execute audit_specifications.pl against an isolated temporary sandbox
+    my $sandbox   = tempdir( CLEANUP => 1 );
+    my $spec_dir  = File::Spec->catdir( $sandbox, 'specifications' );
+    mkdir $spec_dir or die "mkdir $spec_dir: $!";
+    my $mock_spec = File::Spec->catfile( $spec_dir, 'sample_spec.md' );
+    open my $sfh, '>', $mock_spec or die "open $mock_spec: $!";
+    print $sfh "---\ntest_file: tests/unit_mkdocs_diataxis.t\n---\n# Specification: Sample\n\n## Goal\nVerify relative links.\n\n## Verification\nRun prove.\n";
+    close $sfh;
+
+    my $mock_qa = File::Spec->catfile( $sandbox, 'QUALITY_AND_TESTING.md' );
+    open my $qfh, '>', $mock_qa or die "open $mock_qa: $!";
+    print $qfh "# QA\n<!-- SPEC_TEST_MATRIX_START -->\n<!-- SPEC_TEST_MATRIX_END -->\n";
+    close $qfh;
+
+    my $audit_bin = File::Spec->catfile( $PROJECT_ROOT, 'build', 'audit_specifications.pl' );
+    my $audit_out = do {
+        local $ENV{MYSQLTUNER_SPEC_DIR} = $spec_dir;
+        local $ENV{MYSQLTUNER_QA_FILE}  = $mock_qa;
+        local $ENV{MYSQLTUNER_STRICT_ALL} = '1';
+        qx("$^X" "$audit_bin" 2>&1);
+    };
+    is( $? >> 8, 0, "audit_specifications.pl exits 0 on isolated sandbox: $audit_out" );
+    my $gen_md = slurp_raw($mock_qa);
+    unlike( $gen_md, qr{\]\(file://}, 'Generated matrix contains zero file:// URIs' );
+    like( $gen_md, qr{\]\(specifications/sample_spec\.md\)}, 'Generated matrix emits relative specifications/sample_spec.md link' );
+    like( $gen_md, qr{\]\(\.\./tests/unit_mkdocs_diataxis\.t\)}, 'Generated matrix emits relative ../tests/ link' );
+
+    # 8b. Verify every relative Markdown link in documentation/QUALITY_AND_TESTING.md resolves on disk
+    my $qa_dir  = File::Spec->catdir( $PROJECT_ROOT, 'documentation' );
+    my $qa_path = File::Spec->catfile( $qa_dir, 'QUALITY_AND_TESTING.md' );
     my $qa_md   = slurp_raw($qa_path);
-    unlike( $qa_md, qr{\]\(file:///}, 'documentation/QUALITY_AND_TESTING.md contains zero Markdown file:/// links' );
-    like( $qa_md, qr{\]\(specifications/[^)]+\.md\)}, 'Spec links use Git-native relative specifications/*.md paths' );
-    like( $qa_md, qr{\]\(\.\./tests/[^)]+\)}, 'Test links use Git-native relative ../tests/* paths' );
+    unlike( $qa_md, qr{\]\(file://}, 'documentation/QUALITY_AND_TESTING.md contains zero Markdown file:// links' );
+    unlike( $qa_md, qr{\]\(\.\./MySQLTuner-perl/}, 'documentation/QUALITY_AND_TESTING.md has zero broken ../MySQLTuner-perl/ links' );
+
+    my @broken;
+    my $in_fence = 0;
+    for my $line ( split /\n/, $qa_md ) {
+        if ( $line =~ /^\s*```/ ) { $in_fence = !$in_fence; next; }
+        next if $in_fence;
+        while ( $line =~ /\[[^\]]+\]\(([^)\s]+)\)/g ) {
+            my $target = $1;
+            next if $target =~ /^(?:https?:|mailto:|#)/i;
+            ( my $path_only = $target ) =~ s/#.*$//;
+            next unless length $path_only;
+            my $resolved = File::Spec->rel2abs( $path_only, $qa_dir );
+            push @broken, "$target -> $resolved" unless -e $resolved;
+        }
+    }
+    is( scalar(@broken), 0, 'All relative links in documentation/QUALITY_AND_TESTING.md resolve on disk' . ( @broken ? ': ' . join( ', ', @broken ) : '' ) );
+};
+
+# ===========================================================================
+# Subtest 9: Offline Mermaid PNG fallbacks & check_doc_links.pl file:// rejection
+# ===========================================================================
+subtest 'Subtest 9: Offline Mermaid PNG fallbacks and hardened check_doc_links.pl gate' => sub {
+    my $docs_dir = File::Spec->catdir( $PROJECT_ROOT, 'docs' );
+    my @mmd_files = (
+        File::Spec->catfile( $docs_dir, '01-tutorials', '01-first-audit-sandbox.md' ),
+        File::Spec->catfile( $docs_dir, '01-tutorials', '02-ai-mcp-sandbox-lab.md' ),
+        File::Spec->catfile( $docs_dir, '04-explanation', 'architecture-overview', 'ai-agent-architecture.md' ),
+        File::Spec->catfile( $docs_dir, '04-explanation', 'architecture-overview', 'diagnostic-pipeline.md' ),
+        File::Spec->catfile( $docs_dir, '04-explanation', 'deep-dives', 'health-score-and-version-rift.md' ),
+    );
+    my $png_magic = "\x89PNG\r\n\x1a\n";
+    for my $md (@mmd_files) {
+        my $content = slurp_raw($md);
+        my @lines   = split /\r?\n/, $content;
+        my $found_mmd = 0;
+        for ( my $i = 0 ; $i < @lines ; $i++ ) {
+            next unless $lines[$i] =~ /^```mermaid\b/;
+            $found_mmd++;
+            my $j = $i + 1;
+            $j++ while $j < @lines && $lines[$j] !~ /^```\s*$/;
+            my $k = $j + 1;
+            $k++ while $k < @lines && $lines[$k] =~ /^\s*$/;
+            my $img_line = ( $k < @lines ) ? $lines[$k] : '';
+            ok( $img_line =~ /^!\[[^\]]+\]\(([^)]+\.png)\)\s*$/, "Mermaid block in $md followed by relative .png image link" );
+            my $rel_png = $1 // '';
+            require File::Basename;
+            my $png_abs = File::Spec->rel2abs( $rel_png, File::Basename::dirname($md) );
+            ok( -f $png_abs && -s $png_abs > 100, "Offline PNG fallback exists on disk: $rel_png" );
+            open my $pfh, '<:raw', $png_abs or die "open $png_abs: $!";
+            read( $pfh, my $hdr, 8 );
+            close $pfh;
+            is( $hdr, $png_magic, "Offline PNG has valid PNG header: $rel_png" );
+        }
+        ok( $found_mmd >= 1, "At least one column-0 Mermaid block checked in $md" );
+    }
+
+    # Verify check_doc_links.pl actively rejects file:// URIs and ../MySQLTuner-perl/ links
+    my $adv_dir = tempdir( CLEANUP => 1 );
+    my $bad_md  = File::Spec->catfile( $adv_dir, 'bad_uri.md' );
+    open my $bfh, '>', $bad_md or die "open $bad_md: $!";
+    print $bfh "# Bad\n\n[Legacy](file:///mysqltuner.pl)\n[Broken](../MySQLTuner-perl/mysqltuner.pl)\n";
+    close $bfh;
+    my $link_bin = File::Spec->catfile( $PROJECT_ROOT, 'build', 'check_doc_links.pl' );
+    my $adv_out = do {
+        local $ENV{MYSQLTUNER_DOCS_DIR} = $adv_dir;
+        qx("$^X" "$link_bin" 2>&1);
+    };
+    isnt( $? >> 8, 0, 'check_doc_links.pl fails on file:// URI and broken ../MySQLTuner-perl/ link' );
+    like( $adv_out, qr/Forbidden file:\/\/ URI/, 'check_doc_links.pl reports forbidden file:// URI' );
+    like( $adv_out, qr/Dead link '\.\.\/MySQLTuner-perl\/mysqltuner\.pl'/, 'check_doc_links.pl reports dead ../MySQLTuner-perl/ link' );
 };
 
 done_testing();

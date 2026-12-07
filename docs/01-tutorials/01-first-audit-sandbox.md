@@ -39,6 +39,8 @@ flowchart LR
     Container --> Cleanup["5. Remove Sandbox"]
 ```
 
+![Sandbox workflow](../assets/diagrams/first-audit-sandbox.png)
+
 ## Step 1: Start an Isolated MariaDB Sandbox
 
 Launch a temporary MariaDB 11.4 container with a sandbox password and wait

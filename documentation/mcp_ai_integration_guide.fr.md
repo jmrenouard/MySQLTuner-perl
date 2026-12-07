@@ -65,7 +65,7 @@ graph TD
 
 ## 🔌 Partie 1 : Serveur Model Context Protocol (MCP)
 
-Le serveur MCP ([build/mcp_server.py](../build/mcp_server.py)) implémente le standard ouvert [Model Context Protocol](https://modelcontextprotocol.io/) sur le transport standard (`stdio`) via le protocole JSON-RPC 2.0.
+Le serveur MCP ([build/mcp_server.py](../build/mcp_server.py)) implémente le standard ouvert [Model Context Protocol](https://modelcontextprotocol.io/) sur les transports `stdio` et HTTP Server-Sent Events (`--sse`) via le protocole JSON-RPC 2.0. En mode `--sse`, définissez `MCP_AUTH_TOKEN` pour l'authentification `Authorization: Bearer <token>` ; s'il est absent, `READ_ONLY` est automatiquement forcé à `true`.
 
 ### 🛠️ Outils MCP Exposés (Actions)
 
