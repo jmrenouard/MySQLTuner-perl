@@ -138,13 +138,13 @@ for my $file (sort @spec_files) {
     my $fence_len = 0;
     for my $line ( split /\r?\n/, $content ) {
         if ( defined $fence_char ) {
-            if ( $line =~ /^\s*\Q$fence_char\E{$fence_len,}\s*$/ ) {
+            if ( $line =~ /^\s{0,3}\Q$fence_char\E{$fence_len,}\s*$/ ) {
                 undef $fence_char;
                 $fence_len = 0;
             }
             next;
         }
-        if ( $line =~ /^\s*(`{3,}|~{3,})(.*)$/ ) {
+        if ( $line =~ /^\s{0,3}(`{3,}|~{3,})(.*)$/ ) {
             my ( $marker, $info ) = ( $1, $2 );
             my $ch = substr( $marker, 0, 1 );
             if ( $ch eq '~' || index( $info, '`' ) == -1 ) {

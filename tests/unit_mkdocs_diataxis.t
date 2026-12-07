@@ -499,6 +499,8 @@ required_ci_paths = (
     "tests/unit_docs_tutorials_howtos.t",
     "tests/unit_docs_tutorials_howtos.py",
     "tests/unit_doc_commands_sync.t",
+    "build/check_doc_links.pl",
+    "build/audit_specifications.pl",
     "mysqltuner.pl",
     "build/mcp_server.py",
     "Makefile",
@@ -741,7 +743,7 @@ subtest 'Subtest 8: audit_specifications.pl emits resolvable relative links with
       . "See [mt](file:///MySQLTuner-perl/mysqltuner.pl), [home](file:///home/user/local.md), "
       . "`a` [between](file:///between.md) `b`, `[code](file:///ignored.md)`, "
       . "``[double](file:///ignored_double.md)``, ``x`` [between2](file:///between2.md) ``y``.\n\n"
-      . "~~~\n[in_tilde](file:///ignored_tilde.md)\n~~~\n\n"
+      . "~~~\n    ~~~\n[in_tilde](file:///ignored_tilde.md)\n~~~\n\n"
       . "[after_tilde](file:///after_tilde.md)\n\n"
       . "## Verification\nRun prove.\n";
     close $bsfh;
@@ -845,7 +847,7 @@ subtest 'Subtest 9: Offline Mermaid PNG fallbacks and hardened check_doc_links.p
       . "`[CodeSpan](file:///ignored.md)`\n"
       . "``[DoubleCode](file:///ignored_double.md)``\n"
       . "``x`` [BetweenDouble](file:///between2.md) ``y``\n"
-      . "~~~\n[InTilde](file:///ignored_tilde.md)\n~~~\n"
+      . "~~~\n    ~~~\n[InTilde](file:///ignored_tilde.md)\n~~~\n"
       . "[AfterTilde](file:///after_tilde.md)\n";
     close $bfh;
     my $link_bin = File::Spec->catfile( $PROJECT_ROOT, 'build', 'check_doc_links.pl' );

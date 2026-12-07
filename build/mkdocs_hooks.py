@@ -37,7 +37,7 @@ ALLOWED_INCLUDE_SOURCES = frozenset(
 )
 
 _SEMVER_RE = re.compile(r"v?(\d+)\.(\d+)\.(\d+)")
-_FENCE_RE = re.compile(r"^\s*(`{3,}|~{3,})")
+_FENCE_RE = re.compile(r"^\s{0,3}(`{3,}|~{3,})")
 _LINK_RE = re.compile(r"(!?\[[^\]]*\])\(([^)\n]+)\)")
 _CURRENT_VERSION_RE = re.compile(r"<!--\s*CURRENT_VERSION\s*-->")
 _AUTO_RELEASES_TABLE_RE = re.compile(r"<!--\s*AUTO_RELEASES_TABLE\s*-->")
@@ -89,7 +89,7 @@ def _transform_outside_code(text: str, transform_fn: Any) -> str:
         stripped = line.rstrip("\r\n")
         if fence_char is not None:
             out_lines.append(line)
-            if re.match(rf"^\s*{re.escape(fence_char)}{{{fence_len},}}\s*$", stripped):
+            if re.match(rf"^\s{{0,3}}{re.escape(fence_char)}{{{fence_len},}}\s*$", stripped):
                 fence_char = None
                 fence_len = 0
             continue
@@ -394,7 +394,9 @@ def _load_indicators_summary(repo_root: Path) -> dict[str, Any]:
     if not script_path.is_file():
         raise RuntimeError(f"mysqltuner.pl not found at expected path: {script_path}")
 
-    perl_bin = shutil.which("perl") or "perl"
+    perl_bin = shutil.which("perl")
+    if perl_bin is None:
+        raise RuntimeError("perl executable not found in PATH for --list-indicators --json")
     proc = subprocess.run(
         [perl_bin, str(script_path), "--list-indicators", "--json"],
         cwd=str(repo_root),

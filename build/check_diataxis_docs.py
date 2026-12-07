@@ -31,7 +31,7 @@ REQUIRED_QUADRANTS = (
     "04-explanation",
 )
 
-FENCE_RE = re.compile(r"^\s*(`{3,}|~{3,})")
+FENCE_RE = re.compile(r"^\s{0,3}(`{3,}|~{3,})")
 LINK_RE = re.compile(r"!?\[[^\]]*\]\(([^)\n]+)\)")
 LINK_FULL_RE = re.compile(r"(!?\[[^\]]*\])\(([^)\n]+)\)")
 HEADING_RE = re.compile(r"^#{1,6}\s+(.+?)\s*$")
@@ -368,8 +368,7 @@ BLOCKQUOTE_PREFIX_RE = re.compile(r"^\s*(?:>\s*)+")
 DECIMAL_DOT_RE = re.compile(r"(?<=\d)\.(?=\d)")
 
 PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
-MERMAID_OPEN_RE = re.compile(r"^```mermaid(?:\s.*)?$")
-MERMAID_CLOSE_RE = re.compile(r"^```\s*$")
+MERMAID_OPEN_RE = re.compile(r"^(`{3,})mermaid(?:\s.*)?$")
 IMAGE_LINE_RE = re.compile(r"^\s*!\[([^\]]*)\]\(([^)\n]+)\)\s*$")
 SKIP_DIAGRAM_DIR_NAMES = frozenset({"internal", "assets"})
 REPO_ROOT_EXTENSIONLESS_FILES = frozenset({"Changelog", "LICENSE", "Makefile", "Dockerfile"})
@@ -487,7 +486,7 @@ def extract_non_code_lines(text: str) -> list[tuple[int, str]]:
 
     for lineno, raw_line in enumerate(text.splitlines(), start=1):
         if fence_char is not None:
-            if re.match(rf"^\s*{re.escape(fence_char)}{{{fence_len},}}\s*$", raw_line):
+            if re.match(rf"^\s{{0,3}}{re.escape(fence_char)}{{{fence_len},}}\s*$", raw_line):
                 fence_char = None
                 fence_len = 0
             continue
@@ -702,7 +701,7 @@ def check_line_length_and_paragraphs(md_file: Path, text: str) -> list[Finding]:
 
     for lineno, raw_line in enumerate(text.splitlines(), start=1):
         if fence_char is not None:
-            if re.match(rf"^\s*{re.escape(fence_char)}{{{fence_len},}}\s*$", raw_line):
+            if re.match(rf"^\s{{0,3}}{re.escape(fence_char)}{{{fence_len},}}\s*$", raw_line):
                 fence_char = None
                 fence_len = 0
             continue
@@ -1755,25 +1754,29 @@ def check_mermaid_png_links(
         outer_char: str | None = None
         outer_len = 0
         in_mermaid = False
+        mermaid_len = 0
         diagram_index = 0
         blocks: list[tuple[int, int]] = []
 
         for lineno, raw_line in enumerate(lines, start=1):
             if in_mermaid:
-                if MERMAID_CLOSE_RE.match(raw_line):
+                if re.match(rf"^\s{{0,3}}`{{{mermaid_len},}}\s*$", raw_line):
                     diagram_index += 1
                     blocks.append((diagram_index, lineno))
                     in_mermaid = False
+                    mermaid_len = 0
                 continue
 
             if outer_char is not None:
-                if re.match(rf"^\s*{re.escape(outer_char)}{{{outer_len},}}\s*$", raw_line):
+                if re.match(rf"^\s{{0,3}}{re.escape(outer_char)}{{{outer_len},}}\s*$", raw_line):
                     outer_char = None
                     outer_len = 0
                 continue
 
-            if MERMAID_OPEN_RE.match(raw_line):
+            mmd_match = MERMAID_OPEN_RE.match(raw_line)
+            if mmd_match:
                 in_mermaid = True
+                mermaid_len = len(mmd_match.group(1))
                 continue
 
             fence_match = FENCE_RE.match(raw_line)
@@ -1990,6 +1993,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         action="store_true",
         default=True,
         help="Run procedural language checks on non-index files under 02-how-to-guides/ (enabled by default).",
+    )
+    parser.add_argument(
+        "--no-check-ste",
+        action="store_false",
+        dest="check_ste",
+        help="Disable procedural language checks on non-index files under 02-how-to-guides/.",
     )
     parser.add_argument(
         "--mkdocs-config",
