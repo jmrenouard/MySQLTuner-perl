@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../../assets/images/mtlogo.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -53,7 +53,7 @@
       
     
     
-    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -3891,57 +3891,59 @@
 <a id="__codelineno-0-39" name="__codelineno-0-39" href="#__codelineno-0-39"></a>- fix(security): escape shell and SQL metacharacters in select_one and credential options (#1023)
 <a id="__codelineno-0-40" name="__codelineno-0-40" href="#__codelineno-0-40"></a>- fix(security): escape SSH/container/defaults arguments, enable standalone --ssh-host, use SSHPASS env for sshpass, skip remote local file checks, preserve debian.cnf precedence, and escape SQL string literals (#78)
 <a id="__codelineno-0-41" name="__codelineno-0-41" href="#__codelineno-0-41"></a>- fix(security): remediate Dependabot vulnerabilities in fast-uri, brace-expansion, and js-yaml (#1016)
-<a id="__codelineno-0-42" name="__codelineno-0-42" href="#__codelineno-0-42"></a>- fix(system): correct fs.nr_open sysctl recommendation, sunrpc threshold, and mountpoint (#1032)
-<a id="__codelineno-0-43" name="__codelineno-0-43" href="#__codelineno-0-43"></a>- fix(system): gate local FS/OS/kernel probes under active transport, anchor mountpoint filters, guard zero-size disks and non-numeric sysctls, close correct handle, and use logical_cpu_cores fallback (#78)
-<a id="__codelineno-0-44" name="__codelineno-0-44" href="#__codelineno-0-44"></a>- fix(system): guard getpwuid call on Windows platforms in setup_environment (#1028)
-<a id="__codelineno-0-45" name="__codelineno-0-45" href="#__codelineno-0-45"></a>- fix(system): modernize Windows metrics discovery using PowerShell CIM with WMIC fallback (#992)
-<a id="__codelineno-0-46" name="__codelineno-0-46" href="#__codelineno-0-46"></a>- fix(system): respect --noprocess flag and exclude mariadbd and garbd in process memory (#1024)
-<a id="__codelineno-0-47" name="__codelineno-0-47" href="#__codelineno-0-47"></a>- fix(system): return command output from infocmd_tab and deduplicate SHOW queries (#1031)
-<a id="__codelineno-0-48" name="__codelineno-0-48" href="#__codelineno-0-48"></a>- fix(system): scale Windows FreeVirtualMemory to bytes and handle zero swap safely (#1025)
-<a id="__codelineno-0-49" name="__codelineno-0-49" href="#__codelineno-0-49"></a>- fix(test): resolve chroot test failures and prevent tree mutation during test execution (#1010)
-<a id="__codelineno-0-50" name="__codelineno-0-50" href="#__codelineno-0-50"></a>- fix(triage): support configurable state_file and tests_dir paths across issue triage orchestrator and validators (#78)
-<a id="__codelineno-0-51" name="__codelineno-0-51" href="#__codelineno-0-51"></a>- fix(versions): synchronize MySQL 26.10 short-term release cycle with endoflife.date (#75)
-<a id="__codelineno-0-52" name="__codelineno-0-52" href="#__codelineno-0-52"></a>- test(build): add automated test suites for audit remediation validation (#1022)
-<a id="__codelineno-0-53" name="__codelineno-0-53" href="#__codelineno-0-53"></a>- test(build): add release note diagnostic sanitization, shallow-clone resilience, and Changelog parity assertions to unit_release_gen.t (#78)
-<a id="__codelineno-0-54" name="__codelineno-0-54" href="#__codelineno-0-54"></a>- test(build): add unit_lab_harness.t validating parallel_test.sh and test_envs.sh (#78)
-<a id="__codelineno-0-55" name="__codelineno-0-55" href="#__codelineno-0-55"></a>- test(ci): integrate hermetic adversarial stress test suites for doc-lint and release governance (#1044) (#1045)
-<a id="__codelineno-0-56" name="__codelineno-0-56" href="#__codelineno-0-56"></a>- test(ci): isolate Dockerfile ENTRYPOINT check from CMD and add npm security overrides unit test (#75)
-<a id="__codelineno-0-57" name="__codelineno-0-57" href="#__codelineno-0-57"></a>- test(cli): add pod_cli_sync.t validating POD options and CLI metadata parity (#1039)
-<a id="__codelineno-0-58" name="__codelineno-0-58" href="#__codelineno-0-58"></a>- test(cli): add test_list_indicators.t validating indicator export contract (#1046)
-<a id="__codelineno-0-59" name="__codelineno-0-59" href="#__codelineno-0-59"></a>- test(cli): add unit_m4_autofix_agent_json.t for auto-fix comments and agent JSON (#1027)
-<a id="__codelineno-0-60" name="__codelineno-0-60" href="#__codelineno-0-60"></a>- test(docs): add automated verification test for multi-language README translation parity (#1045)
-<a id="__codelineno-0-61" name="__codelineno-0-61" href="#__codelineno-0-61"></a>- test(docs): add unit_docs_tutorials_howtos.py and unit_docs_tutorials_howtos.t validating tutorials, STE guides, CLI/MCP contracts, Mermaid diagrams, and i18n (#83)
-<a id="__codelineno-0-62" name="__codelineno-0-62" href="#__codelineno-0-62"></a>- test(docs): add unit_mkdocs_diataxis.t validating Diataxis governance, build hooks, and deploy workflows (#81)
-<a id="__codelineno-0-63" name="__codelineno-0-63" href="#__codelineno-0-63"></a>- test(docs): align unit_mkdocs_diataxis.t and unit_docs_tutorials_howtos.py with 80-char, Vale, and mkdocs.yml contracts (#85)
-<a id="__codelineno-0-64" name="__codelineno-0-64" href="#__codelineno-0-64"></a>- test(engine): add unit_m1_index_stats_csv.t for PFS index queries and CSV LIMIT deduplication (#1034)
-<a id="__codelineno-0-65" name="__codelineno-0-65" href="#__codelineno-0-65"></a>- test(engine): add unit_m3_query_dedup_caching.t for query deduplication and diagnostic caching (#1029)
-<a id="__codelineno-0-66" name="__codelineno-0-66" href="#__codelineno-0-66"></a>- test(engine): add unit_m4_connected_auditors.t for diagnostic auditor execution (#1038)
-<a id="__codelineno-0-67" name="__codelineno-0-67" href="#__codelineno-0-67"></a>- test(engine): add unit_ponytail_audit_fixes.t and update JSON, SSH transport, and regression mock assertions (#78)
-<a id="__codelineno-0-68" name="__codelineno-0-68" href="#__codelineno-0-68"></a>- test(engine): add unit_report_accuracy_fixes.t and update SQL modeling assertions (#78)
-<a id="__codelineno-0-69" name="__codelineno-0-69" href="#__codelineno-0-69"></a>- test(galera): add unit_m3_galera_indexes_fk.t for Galera status and index metadata (#1033)
-<a id="__codelineno-0-70" name="__codelineno-0-70" href="#__codelineno-0-70"></a>- test(innodb): add unit_m3_innodb_buffer_pool.t for InnoDB buffer pool sizing calculations (#1026)
-<a id="__codelineno-0-71" name="__codelineno-0-71" href="#__codelineno-0-71"></a>- test(mcp): add unit_mcp_ponytail_fixes.py and mock-CLI failure subtests in unit_skill_buffer_pool.t (#78)
-<a id="__codelineno-0-72" name="__codelineno-0-72" href="#__codelineno-0-72"></a>- test(security): add unit_m1_sql_security.t for SQL mutation removal and shell escaping (#1022)
-<a id="__codelineno-0-73" name="__codelineno-0-73" href="#__codelineno-0-73"></a>- test(system): add unit_m2_env_windows_update.t for Windows getpwuid safety and updater verification (#1028)
-<a id="__codelineno-0-74" name="__codelineno-0-74" href="#__codelineno-0-74"></a>- test(system): add unit_m2_process_swap.t for process memory and Windows swap telemetry (#1024)
-<a id="__codelineno-0-75" name="__codelineno-0-75" href="#__codelineno-0-75"></a>- test(system): add unit_m2_system_kernel_fs.t for command deduplication, sysctl, and filesystem metrics (#1031)
-<a id="__codelineno-0-76" name="__codelineno-0-76" href="#__codelineno-0-76"></a>- test(triage): isolate Python triage tests with TemporaryDirectory and verify SHA-256 invariance in stress_ci_doc_lint_adversarial.t (#78)
-<a id="__codelineno-0-77" name="__codelineno-0-77" href="#__codelineno-0-77"></a>- ci(build): add doc-lint job to PR workflow for POD/CLI parity and invariants (#1044)
-<a id="__codelineno-0-78" name="__codelineno-0-78" href="#__codelineno-0-78"></a>- ci(docs): add docs-ci.yml quality gate and docs-deploy.yml multi-version IONOS SFTP workflow (#81)
-<a id="__codelineno-0-79" name="__codelineno-0-79" href="#__codelineno-0-79"></a>- ci(docs): wire Vale lint, full doc test suites, and path-filtered IONOS deployment in docs workflows (#85)
-<a id="__codelineno-0-80" name="__codelineno-0-80" href="#__codelineno-0-80"></a>- ci(lab): source default configs in build/test_envs.sh from build/get_supported_envs.pl (#78)
-<a id="__codelineno-0-81" name="__codelineno-0-81" href="#__codelineno-0-81"></a>- ci(release): synchronize release and Docker workflows, Dockerfile layers, VERSION file, and CVE list from master (#75)
-<a id="__codelineno-0-82" name="__codelineno-0-82" href="#__codelineno-0-82"></a>- docs(build): extend documentation link auditor with multi-artifact version invariants (#1042)
-<a id="__codelineno-0-83" name="__codelineno-0-83" href="#__codelineno-0-83"></a>- docs(ci): add YAML frontmatter to specifications and align QA traceability matrix (#1042)
-<a id="__codelineno-0-84" name="__codelineno-0-84" href="#__codelineno-0-84"></a>- docs(cli): eliminate phantom CLI options in POD and USAGE.md and document missing options (#1039)
-<a id="__codelineno-0-85" name="__codelineno-0-85" href="#__codelineno-0-85"></a>- docs(docs): add GitHub release and Docker image badges across multilingual READMEs (#75)
-<a id="__codelineno-0-86" name="__codelineno-0-86" href="#__codelineno-0-86"></a>- docs(docs): automate multi-language README translation synchronization and verification (#1045)
-<a id="__codelineno-0-87" name="__codelineno-0-87" href="#__codelineno-0-87"></a>- docs(docs): fix CLI/MCP documentation drift, tutorial Mermaid diagrams, display math formatting, and MkDocs exclude_docs isolation (#83)
-<a id="__codelineno-0-88" name="__codelineno-0-88" href="#__codelineno-0-88"></a>- docs(docs): synchronize multi-language READMEs, version badges, and full skills catalog (#1042)
-<a id="__codelineno-0-89" name="__codelineno-0-89" href="#__codelineno-0-89"></a>- docs(docs): synchronize Vietnamese README translation badges and links for v2.9.4 (#78)
-<a id="__codelineno-0-90" name="__codelineno-0-90" href="#__codelineno-0-90"></a>- docs(mcp): assign explicit Mermaid subgraph IDs and deduplicate AI agent architecture guides (#1041)
-<a id="__codelineno-0-91" name="__codelineno-0-91" href="#__codelineno-0-91"></a>- docs(rules): resolve license conflict to GPLv3 and clean external prompt boilerplate (#1041)
-<a id="__codelineno-0-92" name="__codelineno-0-92" href="#__codelineno-0-92"></a>- docs(system): correct kernel sysctl and Galera parameter typos and document v2.9.4 audit subroutines (#1041)
+<a id="__codelineno-0-42" name="__codelineno-0-42" href="#__codelineno-0-42"></a>- fix(security): replace commitizen with @commitlint/prompt-cli to resolve glob CVE-2026-144291 (#105)
+<a id="__codelineno-0-43" name="__codelineno-0-43" href="#__codelineno-0-43"></a>- fix(system): correct fs.nr_open sysctl recommendation, sunrpc threshold, and mountpoint (#1032)
+<a id="__codelineno-0-44" name="__codelineno-0-44" href="#__codelineno-0-44"></a>- fix(system): gate local FS/OS/kernel probes under active transport, anchor mountpoint filters, guard zero-size disks and non-numeric sysctls, close correct handle, and use logical_cpu_cores fallback (#78)
+<a id="__codelineno-0-45" name="__codelineno-0-45" href="#__codelineno-0-45"></a>- fix(system): guard getpwuid call on Windows platforms in setup_environment (#1028)
+<a id="__codelineno-0-46" name="__codelineno-0-46" href="#__codelineno-0-46"></a>- fix(system): modernize Windows metrics discovery using PowerShell CIM with WMIC fallback (#992)
+<a id="__codelineno-0-47" name="__codelineno-0-47" href="#__codelineno-0-47"></a>- fix(system): respect --noprocess flag and exclude mariadbd and garbd in process memory (#1024)
+<a id="__codelineno-0-48" name="__codelineno-0-48" href="#__codelineno-0-48"></a>- fix(system): return command output from infocmd_tab and deduplicate SHOW queries (#1031)
+<a id="__codelineno-0-49" name="__codelineno-0-49" href="#__codelineno-0-49"></a>- fix(system): scale Windows FreeVirtualMemory to bytes and handle zero swap safely (#1025)
+<a id="__codelineno-0-50" name="__codelineno-0-50" href="#__codelineno-0-50"></a>- fix(test): resolve chroot test failures and prevent tree mutation during test execution (#1010)
+<a id="__codelineno-0-51" name="__codelineno-0-51" href="#__codelineno-0-51"></a>- fix(triage): support configurable state_file and tests_dir paths across issue triage orchestrator and validators (#78)
+<a id="__codelineno-0-52" name="__codelineno-0-52" href="#__codelineno-0-52"></a>- fix(versions): synchronize MySQL 26.10 short-term release cycle with endoflife.date (#75)
+<a id="__codelineno-0-53" name="__codelineno-0-53" href="#__codelineno-0-53"></a>- test(build): add automated test suites for audit remediation validation (#1022)
+<a id="__codelineno-0-54" name="__codelineno-0-54" href="#__codelineno-0-54"></a>- test(build): add release note diagnostic sanitization, shallow-clone resilience, and Changelog parity assertions to unit_release_gen.t (#78)
+<a id="__codelineno-0-55" name="__codelineno-0-55" href="#__codelineno-0-55"></a>- test(build): add unit_lab_harness.t validating parallel_test.sh and test_envs.sh (#78)
+<a id="__codelineno-0-56" name="__codelineno-0-56" href="#__codelineno-0-56"></a>- test(ci): integrate hermetic adversarial stress test suites for doc-lint and release governance (#1044) (#1045)
+<a id="__codelineno-0-57" name="__codelineno-0-57" href="#__codelineno-0-57"></a>- test(ci): isolate Dockerfile ENTRYPOINT check from CMD and add npm security overrides unit test (#75)
+<a id="__codelineno-0-58" name="__codelineno-0-58" href="#__codelineno-0-58"></a>- test(cli): add pod_cli_sync.t validating POD options and CLI metadata parity (#1039)
+<a id="__codelineno-0-59" name="__codelineno-0-59" href="#__codelineno-0-59"></a>- test(cli): add test_list_indicators.t validating indicator export contract (#1046)
+<a id="__codelineno-0-60" name="__codelineno-0-60" href="#__codelineno-0-60"></a>- test(cli): add unit_m4_autofix_agent_json.t for auto-fix comments and agent JSON (#1027)
+<a id="__codelineno-0-61" name="__codelineno-0-61" href="#__codelineno-0-61"></a>- test(docs): add automated verification test for multi-language README translation parity (#1045)
+<a id="__codelineno-0-62" name="__codelineno-0-62" href="#__codelineno-0-62"></a>- test(docs): add unit_docs_tutorials_howtos.py and unit_docs_tutorials_howtos.t validating tutorials, STE guides, CLI/MCP contracts, Mermaid diagrams, and i18n (#83)
+<a id="__codelineno-0-63" name="__codelineno-0-63" href="#__codelineno-0-63"></a>- test(docs): add unit_mkdocs_diataxis.t validating Diataxis governance, build hooks, and deploy workflows (#81)
+<a id="__codelineno-0-64" name="__codelineno-0-64" href="#__codelineno-0-64"></a>- test(docs): align unit_mkdocs_diataxis.t and unit_docs_tutorials_howtos.py with 80-char, Vale, and mkdocs.yml contracts (#85)
+<a id="__codelineno-0-65" name="__codelineno-0-65" href="#__codelineno-0-65"></a>- test(engine): add unit_m1_index_stats_csv.t for PFS index queries and CSV LIMIT deduplication (#1034)
+<a id="__codelineno-0-66" name="__codelineno-0-66" href="#__codelineno-0-66"></a>- test(engine): add unit_m3_query_dedup_caching.t for query deduplication and diagnostic caching (#1029)
+<a id="__codelineno-0-67" name="__codelineno-0-67" href="#__codelineno-0-67"></a>- test(engine): add unit_m4_connected_auditors.t for diagnostic auditor execution (#1038)
+<a id="__codelineno-0-68" name="__codelineno-0-68" href="#__codelineno-0-68"></a>- test(engine): add unit_ponytail_audit_fixes.t and update JSON, SSH transport, and regression mock assertions (#78)
+<a id="__codelineno-0-69" name="__codelineno-0-69" href="#__codelineno-0-69"></a>- test(engine): add unit_report_accuracy_fixes.t and update SQL modeling assertions (#78)
+<a id="__codelineno-0-70" name="__codelineno-0-70" href="#__codelineno-0-70"></a>- test(galera): add unit_m3_galera_indexes_fk.t for Galera status and index metadata (#1033)
+<a id="__codelineno-0-71" name="__codelineno-0-71" href="#__codelineno-0-71"></a>- test(innodb): add unit_m3_innodb_buffer_pool.t for InnoDB buffer pool sizing calculations (#1026)
+<a id="__codelineno-0-72" name="__codelineno-0-72" href="#__codelineno-0-72"></a>- test(mcp): add unit_mcp_ponytail_fixes.py and mock-CLI failure subtests in unit_skill_buffer_pool.t (#78)
+<a id="__codelineno-0-73" name="__codelineno-0-73" href="#__codelineno-0-73"></a>- test(security): add unit_m1_sql_security.t for SQL mutation removal and shell escaping (#1022)
+<a id="__codelineno-0-74" name="__codelineno-0-74" href="#__codelineno-0-74"></a>- test(security): update unit_npm_security_overrides.t to validate glob &gt;= 14.0.6 and removed transitive packages (#105)
+<a id="__codelineno-0-75" name="__codelineno-0-75" href="#__codelineno-0-75"></a>- test(system): add unit_m2_env_windows_update.t for Windows getpwuid safety and updater verification (#1028)
+<a id="__codelineno-0-76" name="__codelineno-0-76" href="#__codelineno-0-76"></a>- test(system): add unit_m2_process_swap.t for process memory and Windows swap telemetry (#1024)
+<a id="__codelineno-0-77" name="__codelineno-0-77" href="#__codelineno-0-77"></a>- test(system): add unit_m2_system_kernel_fs.t for command deduplication, sysctl, and filesystem metrics (#1031)
+<a id="__codelineno-0-78" name="__codelineno-0-78" href="#__codelineno-0-78"></a>- test(triage): isolate Python triage tests with TemporaryDirectory and verify SHA-256 invariance in stress_ci_doc_lint_adversarial.t (#78)
+<a id="__codelineno-0-79" name="__codelineno-0-79" href="#__codelineno-0-79"></a>- ci(build): add doc-lint job to PR workflow for POD/CLI parity and invariants (#1044)
+<a id="__codelineno-0-80" name="__codelineno-0-80" href="#__codelineno-0-80"></a>- ci(docs): add docs-ci.yml quality gate and docs-deploy.yml multi-version IONOS SFTP workflow (#81)
+<a id="__codelineno-0-81" name="__codelineno-0-81" href="#__codelineno-0-81"></a>- ci(docs): wire Vale lint, full doc test suites, and path-filtered IONOS deployment in docs workflows (#85)
+<a id="__codelineno-0-82" name="__codelineno-0-82" href="#__codelineno-0-82"></a>- ci(lab): source default configs in build/test_envs.sh from build/get_supported_envs.pl (#78)
+<a id="__codelineno-0-83" name="__codelineno-0-83" href="#__codelineno-0-83"></a>- ci(release): synchronize release and Docker workflows, Dockerfile layers, VERSION file, and CVE list from master (#75)
+<a id="__codelineno-0-84" name="__codelineno-0-84" href="#__codelineno-0-84"></a>- docs(build): extend documentation link auditor with multi-artifact version invariants (#1042)
+<a id="__codelineno-0-85" name="__codelineno-0-85" href="#__codelineno-0-85"></a>- docs(ci): add YAML frontmatter to specifications and align QA traceability matrix (#1042)
+<a id="__codelineno-0-86" name="__codelineno-0-86" href="#__codelineno-0-86"></a>- docs(cli): eliminate phantom CLI options in POD and USAGE.md and document missing options (#1039)
+<a id="__codelineno-0-87" name="__codelineno-0-87" href="#__codelineno-0-87"></a>- docs(docs): add GitHub release and Docker image badges across multilingual READMEs (#75)
+<a id="__codelineno-0-88" name="__codelineno-0-88" href="#__codelineno-0-88"></a>- docs(docs): automate multi-language README translation synchronization and verification (#1045)
+<a id="__codelineno-0-89" name="__codelineno-0-89" href="#__codelineno-0-89"></a>- docs(docs): fix CLI/MCP documentation drift, tutorial Mermaid diagrams, display math formatting, and MkDocs exclude_docs isolation (#83)
+<a id="__codelineno-0-90" name="__codelineno-0-90" href="#__codelineno-0-90"></a>- docs(docs): synchronize multi-language READMEs, version badges, and full skills catalog (#1042)
+<a id="__codelineno-0-91" name="__codelineno-0-91" href="#__codelineno-0-91"></a>- docs(docs): synchronize Vietnamese README translation badges and links for v2.9.4 (#78)
+<a id="__codelineno-0-92" name="__codelineno-0-92" href="#__codelineno-0-92"></a>- docs(mcp): assign explicit Mermaid subgraph IDs and deduplicate AI agent architecture guides (#1041)
+<a id="__codelineno-0-93" name="__codelineno-0-93" href="#__codelineno-0-93"></a>- docs(rules): resolve license conflict to GPLv3 and clean external prompt boilerplate (#1041)
+<a id="__codelineno-0-94" name="__codelineno-0-94" href="#__codelineno-0-94"></a>- docs(system): correct kernel sysctl and Galera parameter typos and document v2.9.4 audit subroutines (#1041)
 </code></pre></div>
 <h2 id="diagnostic-growth-indicators">📈 Diagnostic Growth Indicators<a class="headerlink" href="#diagnostic-growth-indicators" title="Permanent link">&para;</a></h2>
 <table>
@@ -4008,6 +4010,7 @@
 </ul>
 <h2 id="internal-commit-history">🛠️ Internal Commit History<a class="headerlink" href="#internal-commit-history" title="Permanent link">&para;</a></h2>
 <ul>
+<li>fix(security): replace commitizen with @commitlint/prompt-cli for glob CVE-2026-144291 (#105) (191e06d)</li>
 <li>Merge pull request #84 from jmrenouard/docs/issue-83-diataxis-mermaid-i18n (16805b7)</li>
 <li>test(docs): replace HTML comment regex with slicer in unit_docs_tutorials_howtos.py (#83) (691a007)</li>
 <li>docs(docs): fix CLI/MCP drift, Mermaid/math hygiene, and doc tests (#83) (18afd12)</li>
