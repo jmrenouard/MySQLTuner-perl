@@ -401,6 +401,7 @@ assert pre_hashes == post_hashes, "releases/v*.md must remain unmodified on disk
 
 # 6. on_page_context injects valid SoftwareApplication JSON-LD with escaped </
 import json
+import os
 from types import SimpleNamespace
 ctx = {}
 page_obj = SimpleNamespace(
@@ -415,6 +416,30 @@ ld = json.loads(ctx["seo_json_ld"].replace("<\\/", "</"))
 assert ld["@type"] == "SoftwareApplication", ld
 assert ld["softwareVersion"] == curr_ver, ld
 assert ld["url"] == "https://mysqltuner.lightpath.fr/latest/test/", ld
+
+# 7. on_page_context resolves and validates Cloudflare Web Analytics beacon token
+orig_cf_token = os.environ.pop("CF_BEACON_TOKEN", None)
+try:
+    default_ctx = {}
+    hooks.on_page_context(default_ctx, page_obj, {"docs_dir": str(root / "docs")}, None)
+    assert hooks._resolve_cf_beacon_token() == "a3d57e237dbd4958b0d6b80129e00cf4"
+    assert default_ctx["cf_beacon_token"] == "a3d57e237dbd4958b0d6b80129e00cf4"
+
+    os.environ["CF_BEACON_TOKEN"] = "0123456789abcdef0123456789abcdef"
+    override_ctx = {}
+    hooks.on_page_context(override_ctx, page_obj, {"docs_dir": str(root / "docs")}, None)
+    assert override_ctx["cf_beacon_token"] == "0123456789abcdef0123456789abcdef"
+
+    for invalid_token in ("", "   ", "bad", "A3D57E237DBD4958B0D6B80129E00CF4"):
+        os.environ["CF_BEACON_TOKEN"] = invalid_token
+        disabled_ctx = {}
+        hooks.on_page_context(disabled_ctx, page_obj, {"docs_dir": str(root / "docs")}, None)
+        assert disabled_ctx["cf_beacon_token"] == "", f"Expected disabled token for {invalid_token!r}"
+finally:
+    if orig_cf_token is None:
+        os.environ.pop("CF_BEACON_TOKEN", None)
+    else:
+        os.environ["CF_BEACON_TOKEN"] = orig_cf_token
 
 print("HOOKS_UNIT_OK")
 PY
@@ -615,12 +640,14 @@ subtest 'Subtest 6: Live mkdocs build --strict smoke test' => sub {
     my $mkdocs_bin  = ( -f $venv_mkdocs && -x $venv_mkdocs ) ? $venv_mkdocs : has_binary('mkdocs');
 
   SKIP: {
-        skip 'mkdocs not available in test environment (chroot/sbuild safe skip)', 11 unless defined $mkdocs_bin;
+        skip 'mkdocs not available in test environment (chroot/sbuild safe skip)', 15 unless defined $mkdocs_bin;
 
         my $tmp_site = tempdir( CLEANUP => 1 );
         my $config   = File::Spec->catfile( $PROJECT_ROOT, 'mkdocs.yml' );
 
-        local $ENV{NO_MKDOCS_2_WARNING} = '1';
+        local %ENV = %ENV;
+        delete $ENV{CF_BEACON_TOKEN};
+        $ENV{NO_MKDOCS_2_WARNING} = '1';
         my $out = qx("$mkdocs_bin" build --strict --config-file "$config" --site-dir "$tmp_site" 2>&1);
         my $rc  = $? >> 8;
 
@@ -656,6 +683,11 @@ subtest 'Subtest 6: Live mkdocs build --strict smoke test' => sub {
         like( $home_html, qr/<meta\s+property="og:title"/, 'Home HTML includes OpenGraph title' );
         like( $home_html, qr/<meta\s+name="twitter:card"/, 'Home HTML includes Twitter card' );
         like( $home_html, qr/"\@type":\s*"SoftwareApplication"/, 'Home HTML includes SoftwareApplication JSON-LD' );
+        like(
+            $home_html,
+            qr{<script\s+defer\s+src="https://static\.cloudflareinsights\.com/beacon\.min\.js"\s+data-cf-beacon='\{"token":\s*"a3d57e237dbd4958b0d6b80129e00cf4"\}'></script>},
+            'Home HTML includes Cloudflare Web Analytics beacon script'
+        );
     }
 };
 

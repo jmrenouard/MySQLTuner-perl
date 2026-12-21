@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import atexit
 import json
+import os
 import posixpath
 import re
 import shutil
@@ -25,6 +26,7 @@ except ImportError:  # pragma: no cover - allows standalone unit imports without
     File = None  # type: ignore[assignment]
 
 GITHUB_BLOB_BASE = "https://github.com/major/MySQLTuner-perl/blob/master"
+DEFAULT_CF_BEACON_TOKEN = "a3d57e237dbd4958b0d6b80129e00cf4"
 ALLOWED_INCLUDE_SOURCES = frozenset(
     {
         "mysql_support.md",
@@ -44,6 +46,7 @@ _INCLUDE_SOURCE_RE = re.compile(r"<!--\s*INCLUDE_SOURCE:\s*([^\n>]+?)\s*-->")
 _RELEASE_DATE_RE = re.compile(r"^\*\*Date\*\*:\s*(\d{4}-\d{2}-\d{2})\b", re.MULTILINE)
 _CHANGELOG_HEADER_RE = re.compile(r"^\s*(\d+\.\d+\.\d+)\s+(\d{4}-\d{2}-\d{2})\s*$")
 _EXTERNAL_SCHEME_RE = re.compile(r"^(?:https?|mailto|ftp|tel|data|javascript):", re.IGNORECASE)
+_CF_BEACON_TOKEN_RE = re.compile(r"^[0-9a-f]{32}$")
 
 _FALLBACK_TEMP_DIRS: list[Path] = []
 
@@ -438,13 +441,19 @@ def on_page_markdown(
     return _transform_outside_code(markdown, _replace_tokens)
 
 
+def _resolve_cf_beacon_token() -> str:
+    """Resolve and validate the Cloudflare Web Analytics beacon token."""
+    token = os.environ.get("CF_BEACON_TOKEN", DEFAULT_CF_BEACON_TOKEN).strip()
+    return token if _CF_BEACON_TOKEN_RE.fullmatch(token) else ""
+
+
 def on_page_context(
     context: dict[str, Any],
     page: Any,
     config: dict[str, Any],
     nav: Any,
 ) -> dict[str, Any]:
-    """Attach Schema.org SoftwareApplication JSON-LD metadata to page template context."""
+    """Attach Schema.org JSON-LD metadata and Cloudflare beacon token to page context."""
     del nav
     repo_root = _get_repo_root(config)
     version = _load_current_version(repo_root)
@@ -483,4 +492,5 @@ def on_page_context(
         "contributor": {"@type": "Person", "name": "Jean-Marie Renouard"},
     }
     context["seo_json_ld"] = json.dumps(payload, ensure_ascii=False).replace("</", "<\\/")
+    context["cf_beacon_token"] = _resolve_cf_beacon_token()
     return context

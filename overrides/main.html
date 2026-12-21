@@ -19,4 +19,7 @@
   {% if seo_json_ld %}
   <script type="application/ld+json">{{ seo_json_ld | safe }}</script>
   {% endif %}
+  {% if cf_beacon_token %}
+  <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "{{ cf_beacon_token }}"}'></script>
+  {% endif %}
 {% endblock %}
