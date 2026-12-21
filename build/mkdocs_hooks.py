@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import atexit
+import json
 import posixpath
 import re
 import shutil
@@ -435,3 +436,51 @@ def on_page_markdown(
         return segment
 
     return _transform_outside_code(markdown, _replace_tokens)
+
+
+def on_page_context(
+    context: dict[str, Any],
+    page: Any,
+    config: dict[str, Any],
+    nav: Any,
+) -> dict[str, Any]:
+    """Attach Schema.org SoftwareApplication JSON-LD metadata to page template context."""
+    del nav
+    repo_root = _get_repo_root(config)
+    version = _load_current_version(repo_root)
+    site_name = str(config.get("site_name") or "MySQLTuner Documentation")
+    site_desc = str(
+        config.get("site_description")
+        or "High-performance MySQL, MariaDB, and Percona Server tuning and diagnostic advisor"
+    )
+    site_url = str(config.get("site_url") or "https://mysqltuner.lightpath.fr/latest/")
+    repo_url = str(config.get("repo_url") or "https://github.com/major/MySQLTuner-perl")
+
+    meta = getattr(page, "meta", None) if page is not None else None
+    meta_desc = meta.get("description") if isinstance(meta, dict) else None
+    page_title = getattr(page, "title", None) if page is not None else None
+    is_home = bool(getattr(page, "is_homepage", False)) if page is not None else True
+    canonical_url = getattr(page, "canonical_url", None) if page is not None else None
+
+    full_title = site_name if (is_home or not page_title) else f"{page_title} - {site_name}"
+    description = str(meta_desc or site_desc)
+    page_url = str(canonical_url or site_url)
+
+    payload = {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "MySQLTuner",
+        "alternateName": full_title,
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Linux, macOS, Unix",
+        "softwareVersion": version,
+        "url": page_url,
+        "description": description,
+        "image": "https://mysqltuner.lightpath.fr/latest/assets/images/mtlogo.png",
+        "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+        "sameAs": repo_url,
+        "author": {"@type": "Person", "name": "Major Hayden"},
+        "contributor": {"@type": "Person", "name": "Jean-Marie Renouard"},
+    }
+    context["seo_json_ld"] = json.dumps(payload, ensure_ascii=False).replace("</", "<\\/")
+    return context

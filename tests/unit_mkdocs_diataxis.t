@@ -145,6 +145,7 @@ assert isinstance(cfg, dict), "mkdocs.yml must load as dict"
 assert cfg.get("site_url") == "https://mysqltuner.lightpath.fr/", f"bad site_url: {cfg.get('site_url')}"
 assert cfg.get("docs_dir") == "docs", f"bad docs_dir: {cfg.get('docs_dir')}"
 assert cfg.get("theme", {}).get("name") == "material", "theme.name must be material"
+assert cfg.get("theme", {}).get("custom_dir") == "overrides", "theme.custom_dir must be overrides"
 assert cfg.get("extra", {}).get("version", {}).get("provider") == "mike", "version provider must be mike"
 assert cfg.get("extra", {}).get("version", {}).get("default") == "latest", "default version must be latest"
 assert cfg.get("extra", {}).get("version", {}).get("alias") is True, "version alias must be true"
@@ -183,7 +184,7 @@ for entry in plugins:
     if isinstance(entry, dict) and "mike" in entry:
         mike_cfg = entry["mike"]
 assert isinstance(mike_cfg, dict), "mike plugin entry must exist"
-assert mike_cfg.get("alias_type") == "redirect", f"mike alias_type must be redirect, got {mike_cfg.get('alias_type')}"
+assert mike_cfg.get("alias_type") == "copy", f"mike alias_type must be copy, got {mike_cfg.get('alias_type')}"
 assert mike_cfg.get("canonical_version") == "latest", "mike canonical_version must be latest"
 assert "build/mkdocs_hooks.py" in cfg.get("hooks", []), "hooks must include build/mkdocs_hooks.py"
 
@@ -398,6 +399,23 @@ assert any(
 post_hashes = {p: hashlib.sha256(p.read_bytes()).hexdigest() for p in rel_files}
 assert pre_hashes == post_hashes, "releases/v*.md must remain unmodified on disk"
 
+# 6. on_page_context injects valid SoftwareApplication JSON-LD with escaped </
+import json
+from types import SimpleNamespace
+ctx = {}
+page_obj = SimpleNamespace(
+    title="Test </script> Title",
+    meta={"description": "Custom SEO description"},
+    canonical_url="https://mysqltuner.lightpath.fr/latest/test/",
+    is_homepage=False,
+)
+hooks.on_page_context(ctx, page_obj, {"docs_dir": str(root / "docs"), "site_name": "MySQLTuner Documentation"}, None)
+assert "</script>" not in ctx["seo_json_ld"], ctx["seo_json_ld"]
+ld = json.loads(ctx["seo_json_ld"].replace("<\\/", "</"))
+assert ld["@type"] == "SoftwareApplication", ld
+assert ld["softwareVersion"] == curr_ver, ld
+assert ld["url"] == "https://mysqltuner.lightpath.fr/latest/test/", ld
+
 print("HOOKS_UNIT_OK")
 PY
         my ( $hrc, $hout ) = run_py_script( $PYTHON_BIN, $py_hooks, $PROJECT_ROOT );
@@ -495,6 +513,8 @@ deploy_push_paths = deploy_on.get("push", {}).get("paths", [])
 assert isinstance(deploy_push_paths, list) and len(deploy_push_paths) > 0, (
     "docs-deploy.yml on.push must define non-empty paths: filter"
 )
+for req_dp in ("overrides/**", "build/BingSiteAuth.xml", "build/docs_robots.txt", "build/docs_sitemap.xml", "build/docs_llms.txt"):
+    assert req_dp in deploy_push_paths, f"docs-deploy.yml push.paths missing {req_dp}"
 
 assert deploy.get("concurrency", {}).get("group") == "docs-deploy", "docs-deploy concurrency group missing"
 assert deploy.get("concurrency", {}).get("cancel-in-progress") is False, "cancel-in-progress must be false"
@@ -522,10 +542,12 @@ all_deploy_runs = "\n".join(str(s.get("run", "")) for s in steps)
 assert 'VERSION="dev"' in all_deploy_runs, "dev version handling missing"
 assert "latest" in all_deploy_runs, "latest alias handling missing"
 assert "RELEASE_TAG#v" in all_deploy_runs, "release version tag handling missing"
-assert "mike deploy --branch docs-site" in all_deploy_runs, "mike deploy command missing"
+assert "mike deploy --branch docs-site --alias-type=copy" in all_deploy_runs, "mike deploy --alias-type=copy missing"
 assert "mike set-default --branch docs-site" in all_deploy_runs, "mike set-default command missing"
 assert "git fetch origin +refs/heads/docs-site:refs/heads/docs-site" in all_deploy_runs, "idempotent docs-site fetch missing"
 assert "cp build/docs_htaccess _site_deploy/.htaccess" in all_deploy_runs, ".htaccess staging missing"
+for seo_dest in ("BingSiteAuth.xml", "robots.txt", "sitemap.xml", "llms.txt"):
+    assert f"_site_deploy/{seo_dest}" in all_deploy_runs, f"{seo_dest} staging missing"
 
 sftp_steps = [
     s for s in steps
@@ -539,6 +561,8 @@ for s in sftp_steps:
     w = s.get("with", {})
     assert w.get("sftp_only") is True, "SFTP deploy must set sftp_only: true"
     assert "IONOS_REMOTE_PATH" in str(w.get("remote_path", "")), "remote_path must use IONOS_REMOTE_PATH"
+    if w.get("local_path") == "./_site_deploy/":
+        assert "--exclude=BingSiteAuth.xml" in str(w.get("rsyncArgs", "")), "rsyncArgs must exclude BingSiteAuth.xml"
 
 print("WORKFLOWS_OK")
 PY
@@ -576,6 +600,10 @@ subtest 'Subtest 5: build/docs_htaccess routing and security directives' => sub 
     like( $active, qr/X-Frame-Options\s+"SAMEORIGIN"/,      'Sets X-Frame-Options SAMEORIGIN' );
     like( $active, qr/<Files\s+"versions\.json">[\s\S]*?no-cache/m, 'Disables caching on versions.json' );
     like( $active, qr/<Files\s+"index\.html">[\s\S]*?no-cache/m, 'Disables caching on index.html via <Files>' );
+    like( $active, qr{RewriteRule\s+\^\$\s+/latest/\s+\[R=301,L,E=ROOT_REDIRECT:1\]}, '301-redirects / to /latest/ with ROOT_REDIRECT env' );
+    like( $active, qr/Cache-Control\s+"no-cache,\s*no-store,\s*must-revalidate"\s+env=ROOT_REDIRECT/, 'Disables caching on root 301 redirect' );
+    like( $active, qr/SetEnvIf\s+Request_URI\s+.*NOINDEX_DOC=1/, 'Marks /dev/ and versioned dirs with NOINDEX_DOC' );
+    like( $active, qr/X-Robots-Tag\s+"noindex,\s*follow"\s+env=NOINDEX_DOC/, 'Emits X-Robots-Tag noindex, follow on non-latest dirs' );
     unlike( $active, qr/<If\s+/i, 'Avoids <If> expression blocks for shared Apache AllowOverride compatibility' );
 };
 
@@ -625,6 +653,9 @@ subtest 'Subtest 6: Live mkdocs build --strict smoke test' => sub {
             qr/<!--\s*(?:CURRENT_VERSION|AUTO_RELEASES_TABLE|INCLUDE_SOURCE:)/,
             'No unexpanded hook tokens remain in built HTML'
         );
+        like( $home_html, qr/<meta\s+property="og:title"/, 'Home HTML includes OpenGraph title' );
+        like( $home_html, qr/<meta\s+name="twitter:card"/, 'Home HTML includes Twitter card' );
+        like( $home_html, qr/"\@type":\s*"SoftwareApplication"/, 'Home HTML includes SoftwareApplication JSON-LD' );
     }
 };
 

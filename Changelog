@@ -21,6 +21,7 @@
 - fix(cli): prevent duplicate LIMIT clause in select_csv_file (#1036)
 - fix(compliance): remove non-core JSON from check_compliance.pl allowed modules and report numeric warnings in audit_tests.pl (#78)
 - fix(container): detect cgroup v2/v1 memory limits, support MYSQLTUNER_PROC_MEMINFO override, suppress host tool/lsblk/fs noise, and wrap PFS/container log streams (#78)
+- fix(docs): deploy /latest/ as copy alias, stage root SEO assets, and emit OpenGraph/JSON-LD metadata (#107)
 - fix(docs): enforce 7 MkDocs Material documentation pillars, 80-char line wrapping, and GFM source fallbacks (#85)
 - fix(engine): add authoritative is_mariadb version gating for MySQL 26.10 and MariaDB 10.x-13.0+ (#78)
 - fix(engine): compute InnoDB buffer pool page memory using innodb_page_size (#1026)
