@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../../assets/images/mtlogo.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -53,12 +53,32 @@
       
     
     
-    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
     
     
+  
+  
+  
+  
+  
+  
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="MySQLTuner Documentation">
+  <meta property="og:title" content="CLI Options &amp; Environment - MySQLTuner Documentation">
+  <meta property="og:description" content="High-performance MySQL, MariaDB, and Percona Server tuning and diagnostic advisor">
+  <meta property="og:url" content="https://mysqltuner.lightpath.fr/latest/03-reference/cli-and-scripts/cli-options/">
+  <meta property="og:image" content="https://mysqltuner.lightpath.fr/latest/assets/images/mtlogo.png">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="CLI Options &amp; Environment - MySQLTuner Documentation">
+  <meta name="twitter:description" content="High-performance MySQL, MariaDB, and Percona Server tuning and diagnostic advisor">
+  <meta name="twitter:image" content="https://mysqltuner.lightpath.fr/latest/assets/images/mtlogo.png">
+  
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "MySQLTuner", "alternateName": "CLI Options & Environment - MySQLTuner Documentation", "applicationCategory": "DeveloperApplication", "operatingSystem": "Linux, macOS, Unix", "softwareVersion": "2.9.4", "url": "https://mysqltuner.lightpath.fr/latest/03-reference/cli-and-scripts/cli-options/", "description": "High-performance MySQL, MariaDB, and Percona Server tuning and diagnostic advisor", "image": "https://mysqltuner.lightpath.fr/latest/assets/images/mtlogo.png", "license": "https://www.gnu.org/licenses/gpl-3.0.html", "sameAs": "https://github.com/major/MySQLTuner-perl", "author": {"@type": "Person", "name": "Major Hayden"}, "contributor": {"@type": "Person", "name": "Jean-Marie Renouard"}}</script>
+  
+
   </head>
   
   
@@ -746,6 +766,8 @@
       
         
       
+        
+      
     
     
     
@@ -806,6 +828,34 @@
     
   
     Tune InnoDB Buffer Pool
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../02-how-to-guides/operations/run-offline-verification/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Run Offline Verification
   
 
     
@@ -3463,14 +3513,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../04-explanation/design-decisions/adr-002-versioned-diataxis-docs/" class="md-nav__link">
+      <a href="../../../04-explanation/design-decisions/adr-002-versioned-documentation-architecture/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    ADR-002 Versioned Diataxis Docs
+    ADR-002 Versioned Documentation Architecture
   
 
     
@@ -3704,7 +3754,8 @@
 
 
 <h1 id="cli-options-and-environment-variables">CLI Options and Environment Variables<a class="headerlink" href="#cli-options-and-environment-variables" title="Permanent link">&para;</a></h1>
-<p>Command-line contract, process exit codes, environment variables, and complete manual for <code>mysqltuner.pl</code>.</p>
+<p>Command-line contract, process exit codes, environment variables, and complete
+manual for <code>mysqltuner.pl</code>.</p>
 <h2 id="process-exit-codes">Process Exit Codes<a class="headerlink" href="#process-exit-codes" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -3717,7 +3768,7 @@
 <tbody>
 <tr>
 <td style="text-align: left;"><code>0</code></td>
-<td style="text-align: left;">Normal diagnostic completion, <code>--help</code>, <code>--version</code>, <code>--list-indicators</code>, or <code>--agent-json</code> export</td>
+<td style="text-align: left;">Normal diagnostic completion, <code>--help</code>, <code>--list-indicators</code>, or <code>--agent-json</code> export</td>
 <td style="text-align: left;"><code>setup_environment</code>, <code>dump_result</code>, <code>MAIN</code></td>
 </tr>
 <tr>
@@ -3867,6 +3918,7 @@
 </tbody>
 </table>
 <h2 id="upstream-pod-manual-usagemd">Upstream POD Manual (<code>USAGE.md</code>)<a class="headerlink" href="#upstream-pod-manual-usagemd" title="Permanent link">&para;</a></h2>
+<p>See <a href="https://github.com/major/MySQLTuner-perl/blob/master/USAGE.md">USAGE.md</a>.</p>
 <div class="highlight"><pre><span></span><code>MySQLTuner 2.9.4 - MySQL High Performance Tuning Advisor for MySQL, MariaDB, and Percona Server
 </code></pre></div>
 <h1 id="synopsis">SYNOPSIS<a class="headerlink" href="#synopsis" title="Permanent link">&para;</a></h1>
@@ -4406,7 +4458,7 @@ along with this program.  If not, see &lt;https://www.gnu.org/licenses/&gt;.</p>
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.indexes", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.action.edit"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "latest", "provider": "mike"}}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.indexes", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.action.edit"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"alias": true, "default": "latest", "provider": "mike"}}</script>
     
     
       <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>

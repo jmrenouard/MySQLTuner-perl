@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../../assets/images/mtlogo.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -53,12 +53,32 @@
       
     
     
-    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
     
     
+  
+  
+  
+  
+  
+  
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="MySQLTuner Documentation">
+  <meta property="og:title" content="Thresholds &amp; Data Files - MySQLTuner Documentation">
+  <meta property="og:description" content="High-performance MySQL, MariaDB, and Percona Server tuning and diagnostic advisor">
+  <meta property="og:url" content="https://mysqltuner.lightpath.fr/latest/03-reference/configuration/thresholds-and-files/">
+  <meta property="og:image" content="https://mysqltuner.lightpath.fr/latest/assets/images/mtlogo.png">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Thresholds &amp; Data Files - MySQLTuner Documentation">
+  <meta name="twitter:description" content="High-performance MySQL, MariaDB, and Percona Server tuning and diagnostic advisor">
+  <meta name="twitter:image" content="https://mysqltuner.lightpath.fr/latest/assets/images/mtlogo.png">
+  
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "MySQLTuner", "alternateName": "Thresholds & Data Files - MySQLTuner Documentation", "applicationCategory": "DeveloperApplication", "operatingSystem": "Linux, macOS, Unix", "softwareVersion": "2.9.4", "url": "https://mysqltuner.lightpath.fr/latest/03-reference/configuration/thresholds-and-files/", "description": "High-performance MySQL, MariaDB, and Percona Server tuning and diagnostic advisor", "image": "https://mysqltuner.lightpath.fr/latest/assets/images/mtlogo.png", "license": "https://www.gnu.org/licenses/gpl-3.0.html", "sameAs": "https://github.com/major/MySQLTuner-perl", "author": {"@type": "Person", "name": "Major Hayden"}, "contributor": {"@type": "Person", "name": "Jean-Marie Renouard"}}</script>
+  
+
   </head>
   
   
@@ -746,6 +766,8 @@
       
         
       
+        
+      
     
     
     
@@ -806,6 +828,34 @@
     
   
     Tune InnoDB Buffer Pool
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../02-how-to-guides/operations/run-offline-verification/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Run Offline Verification
   
 
     
@@ -3585,14 +3635,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../04-explanation/design-decisions/adr-002-versioned-diataxis-docs/" class="md-nav__link">
+      <a href="../../../04-explanation/design-decisions/adr-002-versioned-documentation-architecture/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    ADR-002 Versioned Diataxis Docs
+    ADR-002 Versioned Documentation Architecture
   
 
     
@@ -3948,7 +3998,8 @@
 
 
 <h1 id="thresholds-and-external-data-files">Thresholds and External Data Files<a class="headerlink" href="#thresholds-and-external-data-files" title="Permanent link">&para;</a></h1>
-<p>Reference catalog of external data/credential files, diagnostic alert thresholds, and the upstream security policy.</p>
+<p>Reference catalog of external data/credential files, diagnostic alert
+thresholds, and the upstream security policy.</p>
 <h2 id="external-data-and-credential-files">External Data and Credential Files<a class="headerlink" href="#external-data-and-credential-files" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -4228,6 +4279,7 @@
 </tbody>
 </table>
 <h2 id="upstream-security-policy">Upstream Security Policy<a class="headerlink" href="#upstream-security-policy" title="Permanent link">&para;</a></h2>
+<p><a href="https://github.com/major/MySQLTuner-perl/blob/master/SECURITY.md">SECURITY.md</a></p>
 <p>MySQLTuner is committed to providing a secure and reliable experience for all users. This document outlines our security policies, supported versions, and the process for reporting vulnerabilities.</p>
 <h2 id="supported-versions">Supported Versions<a class="headerlink" href="#supported-versions" title="Permanent link">&para;</a></h2>
 <p>We provide security updates for the following versions of MySQLTuner:</p>
@@ -4293,7 +4345,8 @@
 </ul>
 <h2 id="related-documentation">Related Documentation<a class="headerlink" href="#related-documentation" title="Permanent link">&para;</a></h2>
 <ul>
-<li>Finding-to-runbook mapping: <a href="../../troubleshooting-codes/diagnostic-alerts-matrix/">Diagnostic Alerts Matrix</a></li>
+<li>Finding-to-runbook mapping:
+  <a href="../../troubleshooting-codes/diagnostic-alerts-matrix/">Diagnostic Alerts Matrix</a></li>
 <li>TLS and auth audit procedure:
   <a href="../../../02-how-to-guides/security/audit-tls-and-auth-plugins/">Audit TLS and Authentication Plugins</a></li>
 </ul>
@@ -4392,7 +4445,7 @@
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.indexes", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.action.edit"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "latest", "provider": "mike"}}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.indexes", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.action.edit"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"alias": true, "default": "latest", "provider": "mike"}}</script>
     
     
       <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>

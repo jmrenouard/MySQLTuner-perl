@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../assets/images/mtlogo.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -53,12 +53,32 @@
       
     
     
-    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
     
     
+  
+  
+  
+  
+  
+  
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="MySQLTuner Documentation">
+  <meta property="og:title" content="Reference - MySQLTuner Documentation">
+  <meta property="og:description" content="High-performance MySQL, MariaDB, and Percona Server tuning and diagnostic advisor">
+  <meta property="og:url" content="https://mysqltuner.lightpath.fr/latest/03-reference/">
+  <meta property="og:image" content="https://mysqltuner.lightpath.fr/latest/assets/images/mtlogo.png">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Reference - MySQLTuner Documentation">
+  <meta name="twitter:description" content="High-performance MySQL, MariaDB, and Percona Server tuning and diagnostic advisor">
+  <meta name="twitter:image" content="https://mysqltuner.lightpath.fr/latest/assets/images/mtlogo.png">
+  
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "MySQLTuner", "alternateName": "Reference - MySQLTuner Documentation", "applicationCategory": "DeveloperApplication", "operatingSystem": "Linux, macOS, Unix", "softwareVersion": "2.9.4", "url": "https://mysqltuner.lightpath.fr/latest/03-reference/", "description": "High-performance MySQL, MariaDB, and Percona Server tuning and diagnostic advisor", "image": "https://mysqltuner.lightpath.fr/latest/assets/images/mtlogo.png", "license": "https://www.gnu.org/licenses/gpl-3.0.html", "sameAs": "https://github.com/major/MySQLTuner-perl", "author": {"@type": "Person", "name": "Major Hayden"}, "contributor": {"@type": "Person", "name": "Jean-Marie Renouard"}}</script>
+  
+
   </head>
   
   
@@ -746,6 +766,8 @@
       
         
       
+        
+      
     
     
     
@@ -806,6 +828,34 @@
     
   
     Tune InnoDB Buffer Pool
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../02-how-to-guides/operations/run-offline-verification/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Run Offline Verification
   
 
     
@@ -3353,14 +3403,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../04-explanation/design-decisions/adr-002-versioned-diataxis-docs/" class="md-nav__link">
+      <a href="../04-explanation/design-decisions/adr-002-versioned-documentation-architecture/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    ADR-002 Versioned Diataxis Docs
+    ADR-002 Versioned Documentation Architecture
   
 
     
@@ -3519,10 +3569,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#cross-quadrant-navigation" class="md-nav__link">
+  <a href="#cross-section-navigation" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Cross-Quadrant Navigation
+        Cross-Section Navigation
       
     </span>
   </a>
@@ -3555,7 +3605,8 @@
 
 
 <h1 id="reference">Reference<a class="headerlink" href="#reference" title="Permanent link">&para;</a></h1>
-<p>Neutral technical specifications, configuration contracts, API schemas, and lookup matrices for MySQLTuner.</p>
+<p>Neutral technical specifications, configuration contracts, API schemas, and
+lookup matrices for MySQLTuner.</p>
 <h2 id="reference-catalog">Reference Catalog<a class="headerlink" href="#reference-catalog" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -3603,10 +3654,10 @@
 </tr>
 </tbody>
 </table>
-<h2 id="cross-quadrant-navigation">Cross-Quadrant Navigation<a class="headerlink" href="#cross-quadrant-navigation" title="Permanent link">&para;</a></h2>
+<h2 id="cross-section-navigation">Cross-Section Navigation<a class="headerlink" href="#cross-section-navigation" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Guided labs: <a href="../01-tutorials/">Tutorials</a></li>
-<li>Operational runbooks and procedures: <a href="../02-how-to-guides/">How-To Guides</a></li>
+<li>Operational runbooks: <a href="../02-how-to-guides/">How-To Guides</a></li>
 <li>Architecture overviews and ADRs: <a href="../04-explanation/">Explanation</a></li>
 </ul>
 
@@ -3704,7 +3755,7 @@
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.indexes", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.action.edit"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "latest", "provider": "mike"}}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.sections", "navigation.indexes", "navigation.top", "navigation.footer", "search.suggest", "search.highlight", "content.code.copy", "content.action.edit"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"alias": true, "default": "latest", "provider": "mike"}}</script>
     
     
       <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
