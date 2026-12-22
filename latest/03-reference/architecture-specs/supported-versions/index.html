@@ -76,7 +76,7 @@
   <meta name="twitter:description" content="High-performance MySQL, MariaDB, and Percona Server tuning and diagnostic advisor">
   <meta name="twitter:image" content="https://mysqltuner.lightpath.fr/latest/assets/images/mtlogo.png">
   
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "MySQLTuner", "alternateName": "Supported Versions - MySQLTuner Documentation", "applicationCategory": "DeveloperApplication", "operatingSystem": "Linux, macOS, Unix", "softwareVersion": "2.9.4", "url": "https://mysqltuner.lightpath.fr/latest/03-reference/architecture-specs/supported-versions/", "description": "High-performance MySQL, MariaDB, and Percona Server tuning and diagnostic advisor", "image": "https://mysqltuner.lightpath.fr/latest/assets/images/mtlogo.png", "license": "https://www.gnu.org/licenses/gpl-3.0.html", "sameAs": "https://github.com/major/MySQLTuner-perl", "author": {"@type": "Person", "name": "Major Hayden"}, "contributor": {"@type": "Person", "name": "Jean-Marie Renouard"}}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "MySQLTuner", "alternateName": "Supported Versions - MySQLTuner Documentation", "applicationCategory": "DeveloperApplication", "operatingSystem": "Linux, macOS, Unix", "softwareVersion": "2.9.5", "url": "https://mysqltuner.lightpath.fr/latest/03-reference/architecture-specs/supported-versions/", "description": "High-performance MySQL, MariaDB, and Percona Server tuning and diagnostic advisor", "image": "https://mysqltuner.lightpath.fr/latest/assets/images/mtlogo.png", "license": "https://www.gnu.org/licenses/gpl-3.0.html", "sameAs": "https://github.com/major/MySQLTuner-perl", "author": {"@type": "Person", "name": "Major Hayden"}, "contributor": {"@type": "Person", "name": "Jean-Marie Renouard"}}</script>
   
   
   <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "a3d57e237dbd4958b0d6b80129e00cf4"}'></script>
@@ -1828,6 +1828,8 @@
       
         
       
+        
+      
     
     
     
@@ -1883,6 +1885,34 @@
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
             
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../releases/v2.9.5/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    v2.9.5
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
               
             
               
@@ -3452,6 +3482,8 @@
       
         
       
+        
+      
     
     
     
@@ -3540,6 +3572,34 @@
     
   
     ADR-002 Versioned Documentation Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../04-explanation/design-decisions/adr-003-multilingual-documentation-strategy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-003 Multilingual Documentation Strategy
   
 
     
@@ -3870,9 +3930,9 @@ requirements for MySQLTuner.</p>
 <tr>
 <td style="text-align: left;">MySQL</td>
 <td style="text-align: left;"><code>8.4</code>, <code>9.7</code></td>
-<td style="text-align: left;"><code>8.0</code></td>
+<td style="text-align: left;">None</td>
 <td style="text-align: left;"><code>26.10</code></td>
-<td style="text-align: left;"><code>8.0</code>, <code>8.4</code></td>
+<td style="text-align: left;"><code>8.4</code>, <code>9.7</code></td>
 </tr>
 <tr>
 <td style="text-align: left;">MariaDB</td>
@@ -3901,11 +3961,11 @@ requirements for MySQLTuner.</p>
 <tbody>
 <tr>
 <td style="text-align: left;">MySQL 8.0+</td>
-<td style="text-align: left;"><code>SELECT, PROCESS, SHOW DATABASES, EXECUTE, REPLICATION REPLICA, REPLICATION CLIENT, SHOW VIEW</code></td>
+<td style="text-align: left;"><code>SELECT, PROCESS, SHOW DATABASES, EXECUTE, REPLICATION SLAVE, REPLICATION CLIENT, SHOW VIEW</code></td>
 </tr>
 <tr>
 <td style="text-align: left;">MariaDB 10.5+</td>
-<td style="text-align: left;"><code>SELECT, PROCESS, SHOW DATABASES, EXECUTE, BINLOG MONITOR, SHOW VIEW, REPLICATION SOURCE ADMIN, REPLICA MONITOR</code></td>
+<td style="text-align: left;"><code>SELECT, PROCESS, SHOW DATABASES, EXECUTE, BINLOG MONITOR, SHOW VIEW, REPLICATION MASTER ADMIN, REPLICA MONITOR</code></td>
 </tr>
 <tr>
 <td style="text-align: left;">Legacy MySQL / MariaDB</td>

@@ -16,7 +16,7 @@
         <link rel="prev" href="../adr-001-single-file-zero-dependency/">
       
       
-        <link rel="next" href="../../deep-dives/health-score-and-version-rift/">
+        <link rel="next" href="../adr-003-multilingual-documentation-strategy/">
       
       
         
@@ -76,7 +76,7 @@
   <meta name="twitter:description" content="High-performance MySQL, MariaDB, and Percona Server tuning and diagnostic advisor">
   <meta name="twitter:image" content="https://mysqltuner.lightpath.fr/latest/assets/images/mtlogo.png">
   
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "MySQLTuner", "alternateName": "ADR-002 Versioned Documentation Architecture - MySQLTuner Documentation", "applicationCategory": "DeveloperApplication", "operatingSystem": "Linux, macOS, Unix", "softwareVersion": "2.9.4", "url": "https://mysqltuner.lightpath.fr/latest/04-explanation/design-decisions/adr-002-versioned-documentation-architecture/", "description": "High-performance MySQL, MariaDB, and Percona Server tuning and diagnostic advisor", "image": "https://mysqltuner.lightpath.fr/latest/assets/images/mtlogo.png", "license": "https://www.gnu.org/licenses/gpl-3.0.html", "sameAs": "https://github.com/major/MySQLTuner-perl", "author": {"@type": "Person", "name": "Major Hayden"}, "contributor": {"@type": "Person", "name": "Jean-Marie Renouard"}}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "MySQLTuner", "alternateName": "ADR-002 Versioned Documentation Architecture - MySQLTuner Documentation", "applicationCategory": "DeveloperApplication", "operatingSystem": "Linux, macOS, Unix", "softwareVersion": "2.9.5", "url": "https://mysqltuner.lightpath.fr/latest/04-explanation/design-decisions/adr-002-versioned-documentation-architecture/", "description": "High-performance MySQL, MariaDB, and Percona Server tuning and diagnostic advisor", "image": "https://mysqltuner.lightpath.fr/latest/assets/images/mtlogo.png", "license": "https://www.gnu.org/licenses/gpl-3.0.html", "sameAs": "https://github.com/major/MySQLTuner-perl", "author": {"@type": "Person", "name": "Major Hayden"}, "contributor": {"@type": "Person", "name": "Jean-Marie Renouard"}}</script>
   
   
   <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "a3d57e237dbd4958b0d6b80129e00cf4"}'></script>
@@ -1685,6 +1685,8 @@
       
         
       
+        
+      
     
     
     
@@ -1737,6 +1739,34 @@
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
             
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../03-reference/releases/v2.9.5/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    v2.9.5
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
               
             
               
@@ -3316,6 +3346,8 @@
       
         
       
+        
+      
     
     
     
@@ -3545,6 +3577,34 @@
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr-003-multilingual-documentation-strategy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-003 Multilingual Documentation Strategy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -3829,6 +3889,11 @@ contributor specs under <code>documentation/</code>, alongside a legacy PHP site
 <p>Keeping operator runbooks, conceptual architecture, and CLI reference tables
 synchronized across releases required a static, version-aware publishing
 pipeline deployable to <code>https://mysqltuner.lightpath.fr/</code> on IONOS SFTP hosting.</p>
+<pre class="mermaid"><code>flowchart LR
+    Docs["docs/ + Root Sources"] --&gt;|"mkdocs_hooks.py"| Build["mkdocs build --strict"]
+    Build --&gt;|"mike (redirect aliases)"| Site["docs-site Branch&lt;br/&gt;(latest, vX.Y.Z, dev)"]
+    Site --&gt;|"SFTP + docs_htaccess"| Host["IONOS Static Hosting"]</code></pre>
+<p><img alt="Versioned documentation pipeline" src="../../../assets/diagrams/adr-002-versioned-docs-pipeline.png" /></p>
 <h2 id="options-considered-and-trade-offs">Options Considered and Trade-Offs<a class="headerlink" href="#options-considered-and-trade-offs" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -3842,7 +3907,7 @@ pipeline deployable to <code>https://mysqltuner.lightpath.fr/</code> on IONOS SF
 </thead>
 <tbody>
 <tr>
-<td style="text-align: left;">Option A: 4-section <code>docs/</code> + MkDocs Material + <code>mike</code> (<code>alias_type: redirect</code>)</td>
+<td style="text-align: left;">Option A: 4-section <code>docs/</code> + MkDocs Material + <code>mike</code> (<code>alias_type: copy</code>)</td>
 <td style="text-align: left;">High (enforced by CI gates)</td>
 <td style="text-align: left;">Native (<code>latest</code>, <code>vX.Y.Z</code>, <code>dev</code>)</td>
 <td style="text-align: left;">High (pure static HTML/JS/CSS + <code>.htaccess</code>)</td>
@@ -3877,8 +3942,8 @@ pipeline deployable to <code>https://mysqltuner.lightpath.fr/</code> on IONOS SF
 <li><strong>Hook Token Expansion</strong>: Inject root artifacts dynamically at build time via
    <code>&lt;!-- INCLUDE_SOURCE: ... --&gt;</code>, <code>&lt;!-- CURRENT_VERSION --&gt;</code>, and
    <code>&lt;!-- AUTO_RELEASES_TABLE --&gt;</code>.</li>
-<li><strong>Versioned Hosting via <code>mike</code> Redirects</strong>: Publish <code>vX.Y.Z</code> snapshots,
-   <code>latest</code>, and <code>dev</code> channels to <code>docs-site</code> using <code>alias_type: redirect</code> and
+<li><strong>Versioned Hosting via <code>mike</code> Copy Aliases</strong>: Publish <code>vX.Y.Z</code> snapshots,
+   <code>latest</code>, and <code>dev</code> channels to <code>docs-site</code> using <code>alias_type: copy</code> and
    <code>canonical_version: latest</code>, then deploy with <code>build/docs_htaccess</code> over
    SFTP.</li>
 <li><strong>Docs-as-Code CI Gates</strong>: Enforce strict structure validation,
@@ -3905,8 +3970,8 @@ pipeline deployable to <code>https://mysqltuner.lightpath.fr/</code> on IONOS SF
   (<code>build/check_doc_links.pl</code>, <code>build/audit_specifications.pl</code>) continue
   passing.</li>
 <li><strong>SFTP Credential Dependency</strong>: Publishing requires <code>IONOS_FTP_SERVER</code>,
-  <code>IONOS_FTP_USERNAME</code>, <code>IONOS_FTP_PASSWORD</code>, and <code>IONOS_REMOTE_PATH</code> secrets;
-  workflows fall back to <code>docs-site</code> branch builds when secrets are absent.</li>
+  <code>IONOS_FTP_USERNAME</code>, <code>IONOS_FTP_PASSWORD</code>, and <code>IONOS_REMOTE_PATH</code> secrets.
+  Workflows fall back to <code>docs-site</code> branch builds when secrets are absent.</li>
 </ul>
 <h2 id="related-documentation">Related Documentation<a class="headerlink" href="#related-documentation" title="Permanent link">&para;</a></h2>
 <ul>
@@ -3967,13 +4032,13 @@ pipeline deployable to <code>https://mysqltuner.lightpath.fr/</code> on IONOS SF
         
         
           
-          <a href="../../deep-dives/health-score-and-version-rift/" class="md-footer__link md-footer__link--next" aria-label="Next: Health Score &amp; Version Rift">
+          <a href="../adr-003-multilingual-documentation-strategy/" class="md-footer__link md-footer__link--next" aria-label="Next: ADR-003 Multilingual Documentation Strategy">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Health Score & Version Rift
+                ADR-003 Multilingual Documentation Strategy
               </div>
             </div>
             <div class="md-footer__button md-icon">

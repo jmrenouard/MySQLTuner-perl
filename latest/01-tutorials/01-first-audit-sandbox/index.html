@@ -76,7 +76,7 @@
   <meta name="twitter:description" content="High-performance MySQL, MariaDB, and Percona Server tuning and diagnostic advisor">
   <meta name="twitter:image" content="https://mysqltuner.lightpath.fr/latest/assets/images/mtlogo.png">
   
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "MySQLTuner", "alternateName": "First Audit Sandbox - MySQLTuner Documentation", "applicationCategory": "DeveloperApplication", "operatingSystem": "Linux, macOS, Unix", "softwareVersion": "2.9.4", "url": "https://mysqltuner.lightpath.fr/latest/01-tutorials/01-first-audit-sandbox/", "description": "High-performance MySQL, MariaDB, and Percona Server tuning and diagnostic advisor", "image": "https://mysqltuner.lightpath.fr/latest/assets/images/mtlogo.png", "license": "https://www.gnu.org/licenses/gpl-3.0.html", "sameAs": "https://github.com/major/MySQLTuner-perl", "author": {"@type": "Person", "name": "Major Hayden"}, "contributor": {"@type": "Person", "name": "Jean-Marie Renouard"}}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "MySQLTuner", "alternateName": "First Audit Sandbox - MySQLTuner Documentation", "applicationCategory": "DeveloperApplication", "operatingSystem": "Linux, macOS, Unix", "softwareVersion": "2.9.5", "url": "https://mysqltuner.lightpath.fr/latest/01-tutorials/01-first-audit-sandbox/", "description": "High-performance MySQL, MariaDB, and Percona Server tuning and diagnostic advisor", "image": "https://mysqltuner.lightpath.fr/latest/assets/images/mtlogo.png", "license": "https://www.gnu.org/licenses/gpl-3.0.html", "sameAs": "https://github.com/major/MySQLTuner-perl", "author": {"@type": "Person", "name": "Major Hayden"}, "contributor": {"@type": "Person", "name": "Jean-Marie Renouard"}}</script>
   
   
   <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "a3d57e237dbd4958b0d6b80129e00cf4"}'></script>
@@ -1836,6 +1836,8 @@
       
         
       
+        
+      
     
     
     
@@ -1888,6 +1890,34 @@
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
             
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03-reference/releases/v2.9.5/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    v2.9.5
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
               
             
               
@@ -3457,6 +3487,8 @@
       
         
       
+        
+      
     
     
     
@@ -3545,6 +3577,34 @@
     
   
     ADR-002 Versioned Documentation Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../04-explanation/design-decisions/adr-003-multilingual-documentation-strategy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-003 Multilingual Documentation Strategy
   
 
     
@@ -3817,9 +3877,9 @@
 
 <h1 id="tutorial-first-mysqltuner-audit-sandbox">Tutorial: First MySQLTuner Audit Sandbox<a class="headerlink" href="#tutorial-first-mysqltuner-audit-sandbox" title="Permanent link">&para;</a></h1>
 <blockquote>
-<p><strong>Learning Goal:</strong> Spin up a disposable MariaDB container, run a full verbose
-MySQLTuner audit, generate a standalone HTML dashboard report, and clean up
-the sandbox cleanly.</p>
+<p><strong>Learning Goal:</strong> Start a disposable MariaDB container and run a verbose
+MySQLTuner audit. Generate an HTML dashboard report, then remove the
+sandbox.</p>
 <p><strong>Environment Warning:</strong> Run this tutorial only in an isolated local Docker
 sandbox. Never run tutorial commands against staging or production database
 servers.</p>
@@ -3828,7 +3888,7 @@ servers.</p>
 <p>Make sure your workstation has the following tools ready before starting:</p>
 <ul>
 <li>Docker Engine 24+ (or compatible container runtime)</li>
-<li>Perl 5.6+ (core modules only; no CPAN installs required)</li>
+<li>Perl 5.6+ (core modules only, no CPAN installs required)</li>
 <li>MySQL or MariaDB command-line client (<code>mysql</code> or <code>mariadb</code>)</li>
 <li>Local repository checkout of <code>MySQLTuner-perl</code></li>
 <li>Local TCP port <code>13306</code> available</li>
@@ -3849,6 +3909,7 @@ servers.</p>
     Verbose --&gt; Report["3. Generate HTML Report"]
     Report --&gt; Container["4. Inspect Container Metrics"]
     Container --&gt; Cleanup["5. Remove Sandbox"]</code></pre>
+<p><img alt="Sandbox workflow" src="../../assets/diagrams/first-audit-sandbox.png" /></p>
 <h2 id="step-1-start-an-isolated-mariadb-sandbox">Step 1: Start an Isolated MariaDB Sandbox<a class="headerlink" href="#step-1-start-an-isolated-mariadb-sandbox" title="Permanent link">&para;</a></h2>
 <p>Launch a temporary MariaDB 11.4 container with a sandbox password and wait
 until it accepts queries:</p>
@@ -3883,7 +3944,7 @@ buffer recommendations:</p>
 <a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="w">  </span>--verbose
 </code></pre></div>
 <p>Expected output (abbreviated):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a> &gt;&gt;  MySQLTuner 2.9.4
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a> &gt;&gt;  MySQLTuner 2.9.5
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>         * Jean-Marie Renouard &lt;jmrenouard@gmail.com&gt;
 <a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>         * Major Hayden &lt;major@mhtx.net&gt;
 <a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a> &gt;&gt;  Bug reports, feature requests, and downloads at http://mysqltuner.pl/
@@ -3905,9 +3966,9 @@ buffer recommendations:</p>
 <a id="__codelineno-4-20" name="__codelineno-4-20" href="#__codelineno-4-20"></a>    MySQL started within last 24 hours - recommendations may be inaccurate
 <a id="__codelineno-4-21" name="__codelineno-4-21" href="#__codelineno-4-21"></a>    Performance_schema should be activated.
 </code></pre></div>
-<p>Notice two helpful things right away: MySQLTuner flags when uptime is under 24
-hours, and it summarizes a Weighted Health Score out of 100 across Performance,
-Security, and Resilience.</p>
+<p>Notice two helpful findings right away. MySQLTuner flags uptime under 24 hours
+and prints a Weighted Health Score across Performance, Security, and
+Resilience.</p>
 <h2 id="step-3-generate-a-standalone-html-report">Step 3: Generate a Standalone HTML Report<a class="headerlink" href="#step-3-generate-a-standalone-html-report" title="Permanent link">&para;</a></h2>
 <p>MySQLTuner builds an interactive HTML dashboard in pure Perl with zero external
 dependencies. Run the audit again with <code>--reportfile</code> to save a self-contained
