@@ -76,7 +76,7 @@
   <meta name="twitter:description" content="High-performance MySQL, MariaDB, and Percona Server tuning and diagnostic advisor">
   <meta name="twitter:image" content="https://mysqltuner.lightpath.fr/latest/assets/images/mtlogo.png">
   
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "MySQLTuner", "alternateName": "AI & MCP Sandbox Lab - MySQLTuner Documentation", "applicationCategory": "DeveloperApplication", "operatingSystem": "Linux, macOS, Unix", "softwareVersion": "2.9.4", "url": "https://mysqltuner.lightpath.fr/latest/01-tutorials/02-ai-mcp-sandbox-lab/", "description": "High-performance MySQL, MariaDB, and Percona Server tuning and diagnostic advisor", "image": "https://mysqltuner.lightpath.fr/latest/assets/images/mtlogo.png", "license": "https://www.gnu.org/licenses/gpl-3.0.html", "sameAs": "https://github.com/major/MySQLTuner-perl", "author": {"@type": "Person", "name": "Major Hayden"}, "contributor": {"@type": "Person", "name": "Jean-Marie Renouard"}}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "MySQLTuner", "alternateName": "AI & MCP Sandbox Lab - MySQLTuner Documentation", "applicationCategory": "DeveloperApplication", "operatingSystem": "Linux, macOS, Unix", "softwareVersion": "2.9.5", "url": "https://mysqltuner.lightpath.fr/latest/01-tutorials/02-ai-mcp-sandbox-lab/", "description": "High-performance MySQL, MariaDB, and Percona Server tuning and diagnostic advisor", "image": "https://mysqltuner.lightpath.fr/latest/assets/images/mtlogo.png", "license": "https://www.gnu.org/licenses/gpl-3.0.html", "sameAs": "https://github.com/major/MySQLTuner-perl", "author": {"@type": "Person", "name": "Major Hayden"}, "contributor": {"@type": "Person", "name": "Jean-Marie Renouard"}}</script>
   
   
   <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "a3d57e237dbd4958b0d6b80129e00cf4"}'></script>
@@ -1836,6 +1836,8 @@
       
         
       
+        
+      
     
     
     
@@ -1888,6 +1890,34 @@
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
             
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../03-reference/releases/v2.9.5/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    v2.9.5
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
               
             
               
@@ -3457,6 +3487,8 @@
       
         
       
+        
+      
     
     
     
@@ -3545,6 +3577,34 @@
     
   
     ADR-002 Versioned Documentation Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../04-explanation/design-decisions/adr-003-multilingual-documentation-strategy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-003 Multilingual Documentation Strategy
   
 
     
@@ -3817,9 +3877,9 @@
 
 <h1 id="tutorial-ai-agent-mcp-sandbox-lab">Tutorial: AI Agent &amp; MCP Sandbox Lab<a class="headerlink" href="#tutorial-ai-agent-mcp-sandbox-lab" title="Permanent link">&para;</a></h1>
 <blockquote>
-<p><strong>Learning Goal:</strong> Produce machine-readable <code>--agent-json</code> remediation plans,
-export the offline indicator catalog, and interact with the MySQLTuner Model
-Context Protocol (MCP) server in an isolated local Docker sandbox.</p>
+<p><strong>Learning Goal:</strong> Produce <code>--agent-json</code> remediation plans and export the
+offline indicator catalog. Interact with the MySQLTuner MCP server inside an
+isolated local Docker sandbox.</p>
 <p><strong>Environment Warning:</strong> Keep <code>READ_ONLY=true</code> during learning sessions and
 run all commands only against a disposable local Docker container. Never
 connect AI write tools to production servers during a tutorial.</p>
@@ -3828,7 +3888,7 @@ connect AI write tools to production servers during a tutorial.</p>
 <p>Ensure your local environment includes:</p>
 <ul>
 <li>Docker Engine 24+</li>
-<li>Python 3.8+ (standard library only; zero external pip packages required for
+<li>Python 3.8+ (standard library only, zero external pip packages required for
   <code>build/mcp_server.py</code>)</li>
 <li>Perl 5.6+ with <code>JSON::PP</code> (included in Perl core since 5.14)</li>
 <li>Local repository checkout of <code>MySQLTuner-perl</code></li>
@@ -3851,6 +3911,7 @@ connect AI write tools to production servers during a tutorial.</p>
     Agent --&gt; Img["4. Build Dockerfile.mcp"]
     Img --&gt; RPC["5. Query mcp_server.py stdio"]
     RPC --&gt; Clean["6. Clean Up Sandbox"]</code></pre>
+<p><img alt="MCP sandbox flow" src="../../assets/diagrams/ai-mcp-sandbox-lab.png" /></p>
 <h2 id="step-1-export-the-offline-indicator-catalog">Step 1: Export the Offline Indicator Catalog<a class="headerlink" href="#step-1-export-the-offline-indicator-catalog" title="Permanent link">&para;</a></h2>
 <p>Before starting a database, test offline indicator discovery. This flag needs
 no database connection:</p>
@@ -3929,7 +3990,7 @@ sandbox database and send three JSON-RPC requests over standard input:</p>
 <a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="w">  </span>python3<span class="w"> </span>build/mcp_server.py
 </code></pre></div>
 <p>Expected output (three JSON-RPC response lines):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="p">{</span><span class="nt">"jsonrpc"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2.0"</span><span class="p">,</span><span class="w"> </span><span class="nt">"result"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"protocolVersion"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2024-11-05"</span><span class="p">,</span><span class="w"> </span><span class="nt">"capabilities"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"tools"</span><span class="p">:</span><span class="w"> </span><span class="p">{},</span><span class="w"> </span><span class="nt">"resources"</span><span class="p">:</span><span class="w"> </span><span class="p">{},</span><span class="w"> </span><span class="nt">"prompts"</span><span class="p">:</span><span class="w"> </span><span class="p">{}},</span><span class="w"> </span><span class="nt">"serverInfo"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"mysqltuner-mcp"</span><span class="p">,</span><span class="w"> </span><span class="nt">"version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2.9.4"</span><span class="p">}},</span><span class="w"> </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="p">{</span><span class="nt">"jsonrpc"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2.0"</span><span class="p">,</span><span class="w"> </span><span class="nt">"result"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"protocolVersion"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2024-11-05"</span><span class="p">,</span><span class="w"> </span><span class="nt">"capabilities"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"tools"</span><span class="p">:</span><span class="w"> </span><span class="p">{},</span><span class="w"> </span><span class="nt">"resources"</span><span class="p">:</span><span class="w"> </span><span class="p">{},</span><span class="w"> </span><span class="nt">"prompts"</span><span class="p">:</span><span class="w"> </span><span class="p">{}},</span><span class="w"> </span><span class="nt">"serverInfo"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"mysqltuner-mcp"</span><span class="p">,</span><span class="w"> </span><span class="nt">"version"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2.9.5"</span><span class="p">}},</span><span class="w"> </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">}</span>
 <a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="p">{</span><span class="nt">"jsonrpc"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2.0"</span><span class="p">,</span><span class="w"> </span><span class="nt">"result"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"tools"</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"get_latest_audit"</span><span class="p">,</span><span class="w"> </span><span class="err">...</span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"run_audit"</span><span class="p">,</span><span class="w"> </span><span class="err">...</span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"analyze_buffer_pool"</span><span class="p">,</span><span class="w"> </span><span class="err">...</span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"diagnose_replication_lag"</span><span class="p">,</span><span class="w"> </span><span class="err">...</span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"detect_fragmented_tables"</span><span class="p">,</span><span class="w"> </span><span class="err">...</span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"apply_recommendation"</span><span class="p">,</span><span class="w"> </span><span class="err">...</span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="nt">"name"</span><span class="p">:</span><span class="w"> </span><span class="s2">"rollback_recommendation"</span><span class="p">,</span><span class="w"> </span><span class="err">...</span><span class="p">}]},</span><span class="w"> </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="mi">2</span><span class="p">}</span>
 <a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="p">{</span><span class="nt">"jsonrpc"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2.0"</span><span class="p">,</span><span class="w"> </span><span class="nt">"result"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"content"</span><span class="p">:</span><span class="w"> </span><span class="p">[{</span><span class="nt">"type"</span><span class="p">:</span><span class="w"> </span><span class="s2">"text"</span><span class="p">,</span><span class="w"> </span><span class="nt">"text"</span><span class="p">:</span><span class="w"> </span><span class="s2">"{\n  \"status\": \"OPTIMAL\",\n  \"metrics\": {\n    \"hit_ratio_pct\": 100.0,\n..."</span><span class="p">}]}]},</span><span class="w"> </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="p">}</span>
 </code></pre></div>

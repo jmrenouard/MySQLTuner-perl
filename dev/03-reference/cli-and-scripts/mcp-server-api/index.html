@@ -76,7 +76,7 @@
   <meta name="twitter:description" content="High-performance MySQL, MariaDB, and Percona Server tuning and diagnostic advisor">
   <meta name="twitter:image" content="https://mysqltuner.lightpath.fr/latest/assets/images/mtlogo.png">
   
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "MySQLTuner", "alternateName": "MCP Server & Agent JSON API - MySQLTuner Documentation", "applicationCategory": "DeveloperApplication", "operatingSystem": "Linux, macOS, Unix", "softwareVersion": "2.9.4", "url": "https://mysqltuner.lightpath.fr/latest/03-reference/cli-and-scripts/mcp-server-api/", "description": "High-performance MySQL, MariaDB, and Percona Server tuning and diagnostic advisor", "image": "https://mysqltuner.lightpath.fr/latest/assets/images/mtlogo.png", "license": "https://www.gnu.org/licenses/gpl-3.0.html", "sameAs": "https://github.com/major/MySQLTuner-perl", "author": {"@type": "Person", "name": "Major Hayden"}, "contributor": {"@type": "Person", "name": "Jean-Marie Renouard"}}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "MySQLTuner", "alternateName": "MCP Server & Agent JSON API - MySQLTuner Documentation", "applicationCategory": "DeveloperApplication", "operatingSystem": "Linux, macOS, Unix", "softwareVersion": "2.9.5", "url": "https://mysqltuner.lightpath.fr/latest/03-reference/cli-and-scripts/mcp-server-api/", "description": "High-performance MySQL, MariaDB, and Percona Server tuning and diagnostic advisor", "image": "https://mysqltuner.lightpath.fr/latest/assets/images/mtlogo.png", "license": "https://www.gnu.org/licenses/gpl-3.0.html", "sameAs": "https://github.com/major/MySQLTuner-perl", "author": {"@type": "Person", "name": "Major Hayden"}, "contributor": {"@type": "Person", "name": "Jean-Marie Renouard"}}</script>
   
   
   <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "a3d57e237dbd4958b0d6b80129e00cf4"}'></script>
@@ -1868,6 +1868,8 @@
       
         
       
+        
+      
     
     
     
@@ -1923,6 +1925,34 @@
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
             
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../releases/v2.9.5/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    v2.9.5
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
               
             
               
@@ -3492,6 +3522,8 @@
       
         
       
+        
+      
     
     
     
@@ -3580,6 +3612,34 @@
     
   
     ADR-002 Versioned Documentation Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../04-explanation/design-decisions/adr-003-multilingual-documentation-strategy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-003 Multilingual Documentation Strategy
   
 
     
@@ -3888,7 +3948,7 @@ output contract for AI integrations.</p>
 </tr>
 <tr>
 <td style="text-align: left;">Server Version</td>
-<td style="text-align: left;"><code>2.9.4</code></td>
+<td style="text-align: left;"><code>2.9.5</code></td>
 <td style="text-align: left;">Synchronized with <code>mysqltuner.pl</code></td>
 </tr>
 <tr>
@@ -3904,7 +3964,7 @@ output contract for AI integrations.</p>
 <tr>
 <td style="text-align: left;">SSE HTTP Transport</td>
 <td style="text-align: left;"><code>--sse</code> (<code>--host</code>, <code>--port</code>)</td>
-<td style="text-align: left;">Defaults <code>127.0.0.1:8000</code>; endpoints <code>GET /sse</code>, <code>POST /message</code>, <code>GET /health</code></td>
+<td style="text-align: left;">Defaults <code>127.0.0.1:8000</code>; <code>GET /sse</code> (<code>endpoint</code> + <code>message</code> events), <code>POST /message</code> (<code>?sessionId=&lt;id&gt;</code> async <code>202</code> or sync <code>200</code>), <code>GET /health</code></td>
 </tr>
 <tr>
 <td style="text-align: left;">Daemon Mode</td>
@@ -3931,7 +3991,7 @@ output contract for AI integrations.</p>
 <tr>
 <td style="text-align: left;"><code>CACHE_DIR</code></td>
 <td style="text-align: left;"><code>/var/cache/mysqltuner</code></td>
-<td style="text-align: left;">Stores <code>latest.json</code>, <code>latest.html</code>, and <code>state.json</code> transaction ledger</td>
+<td style="text-align: left;">Lazily initialized on cache access (falls back to system temp dir if unwritable); stores <code>latest.json</code>, <code>latest.html</code>, <code>state.json</code></td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>AUDIT_INTERVAL_HOURS</code></td>
@@ -3956,12 +4016,22 @@ output contract for AI integrations.</p>
 <tr>
 <td style="text-align: left;"><code>DB_USER</code> / <code>DB_PASSWORD</code></td>
 <td style="text-align: left;">unset</td>
-<td style="text-align: left;">Optional database credentials passed to CLI and <code>mysql</code> client</td>
+<td style="text-align: left;">Optional database credentials (<code>DB_PASSWORD</code> passed via <code>MYSQL_PWD</code> subprocess env, never CLI arguments)</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>MCP_AUTH_TOKEN</code></td>
 <td style="text-align: left;">unset</td>
-<td style="text-align: left;">Optional HTTP <code>Authorization: Bearer &lt;token&gt;</code> secret for <code>--sse</code> mode</td>
+<td style="text-align: left;">Optional HTTP <code>Authorization: Bearer &lt;token&gt;</code> secret for <code>--sse</code> mode (constant-time <code>hmac.compare_digest</code>)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>MCP_SUBPROCESS_TIMEOUT</code></td>
+<td style="text-align: left;"><code>120</code></td>
+<td style="text-align: left;">Timeout in seconds enforced on <code>mysqltuner.pl</code> and <code>mysql</code> subprocess calls</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>MCP_MAX_BODY_BYTES</code></td>
+<td style="text-align: left;"><code>1048576</code></td>
+<td style="text-align: left;">Maximum <code>POST /message</code> request body size in bytes (<code>400</code> invalid/negative, <code>413</code> oversized)</td>
 </tr>
 </tbody>
 </table>
@@ -4047,15 +4117,21 @@ output contract for AI integrations.</p>
 </table>
 <h3 id="sql-sanitizer-rules-sanitize_sql_statement">SQL Sanitizer Rules (<code>sanitize_sql_statement</code>)<a class="headerlink" href="#sql-sanitizer-rules-sanitize_sql_statement" title="Permanent link">&para;</a></h3>
 <ul>
-<li>Strips <code>--</code>, <code>#</code>, and <code>/* ... */</code> comments; rejects unclosed <code>/*</code> comments and
-  multiple statements (<code>;</code>).</li>
+<li>Strips <code>--</code>, <code>#</code>, and <code>/* ... */</code> comments. Rejects unclosed <code>/*</code> comments
+  and multiple statements (<code>;</code>).</li>
 <li>Rejects destructive keywords: <code>DROP</code>, <code>DELETE</code>, <code>TRUNCATE</code>, <code>INSERT</code>,
   <code>UPDATE</code>, <code>GRANT</code>, <code>REVOKE</code>, <code>CREATE</code>, <code>REPLACE</code>, <code>EXECUTE</code>, <code>CALL</code>.</li>
 <li>Also rejects <code>LOAD_FILE</code>, <code>LOAD DATA</code>, <code>INTO OUTFILE</code>, <code>INTO DUMPFILE</code>,
-  <code>SHUTDOWN</code>, <code>KILL</code>, and <code>FLUSH PRIVILEGES</code>.</li>
+  <code>SHUTDOWN</code>, <code>KILL</code>, <code>FLUSH PRIVILEGES</code>, <code>DISCARD TABLESPACE</code>,
+  <code>IMPORT TABLESPACE</code>, and <code>RENAME</code>.</li>
 <li>Requires statements to start with <code>SET GLOBAL</code>, <code>SET @@GLOBAL.</code>,
   <code>SET PERSIST</code>, <code>ALTER TABLE</code>, <code>OPTIMIZE TABLE</code>, or <code>ANALYZE TABLE</code> (with
   whitespace after non-dot prefixes).</li>
+<li>Enforces an explicit safe tuning parameter allowlist (<code>SAFE_SET_GLOBAL_VARS</code>)
+  and single-literal assignment syntax for <code>SET GLOBAL</code> / <code>SET @@GLOBAL.</code> /
+  <code>SET PERSIST</code>, rejecting dangerous directives such as <code>general_log_file</code>,
+  <code>slow_query_log_file</code>, <code>read_only</code>, <code>super_read_only</code>, <code>max_connections</code>,
+  <code>init_file</code>, <code>plugin_dir</code>, and <code>secure_file_priv</code>.</li>
 </ul>
 <h2 id="-agent-json-output-contract-mysqltunerpl"><code>--agent-json</code> Output Contract (<code>mysqltuner.pl</code>)<a class="headerlink" href="#-agent-json-output-contract-mysqltunerpl" title="Permanent link">&para;</a></h2>
 <p>Executing <code>perl mysqltuner.pl --agent-json</code> emits a single JSON object

@@ -76,7 +76,7 @@
   <meta name="twitter:description" content="High-performance MySQL, MariaDB, and Percona Server tuning and diagnostic advisor">
   <meta name="twitter:image" content="https://mysqltuner.lightpath.fr/latest/assets/images/mtlogo.png">
   
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "MySQLTuner", "alternateName": "Publish Versioned Docs - MySQLTuner Documentation", "applicationCategory": "DeveloperApplication", "operatingSystem": "Linux, macOS, Unix", "softwareVersion": "2.9.4", "url": "https://mysqltuner.lightpath.fr/latest/02-how-to-guides/deployment/publish-versioned-docs/", "description": "High-performance MySQL, MariaDB, and Percona Server tuning and diagnostic advisor", "image": "https://mysqltuner.lightpath.fr/latest/assets/images/mtlogo.png", "license": "https://www.gnu.org/licenses/gpl-3.0.html", "sameAs": "https://github.com/major/MySQLTuner-perl", "author": {"@type": "Person", "name": "Major Hayden"}, "contributor": {"@type": "Person", "name": "Jean-Marie Renouard"}}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "MySQLTuner", "alternateName": "Publish Versioned Docs - MySQLTuner Documentation", "applicationCategory": "DeveloperApplication", "operatingSystem": "Linux, macOS, Unix", "softwareVersion": "2.9.5", "url": "https://mysqltuner.lightpath.fr/latest/02-how-to-guides/deployment/publish-versioned-docs/", "description": "High-performance MySQL, MariaDB, and Percona Server tuning and diagnostic advisor", "image": "https://mysqltuner.lightpath.fr/latest/assets/images/mtlogo.png", "license": "https://www.gnu.org/licenses/gpl-3.0.html", "sameAs": "https://github.com/major/MySQLTuner-perl", "author": {"@type": "Person", "name": "Major Hayden"}, "contributor": {"@type": "Person", "name": "Jean-Marie Renouard"}}</script>
   
   
   <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "a3d57e237dbd4958b0d6b80129e00cf4"}'></script>
@@ -1895,6 +1895,8 @@
       
         
       
+        
+      
     
     
     
@@ -1947,6 +1949,34 @@
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
             
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../03-reference/releases/v2.9.5/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    v2.9.5
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
               
             
               
@@ -3516,6 +3546,8 @@
       
         
       
+        
+      
     
     
     
@@ -3604,6 +3636,34 @@
     
   
     ADR-002 Versioned Documentation Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../04-explanation/design-decisions/adr-003-multilingual-documentation-strategy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-003 Multilingual Documentation Strategy
   
 
     
@@ -3935,7 +3995,7 @@ current release versions before you start this procedure.</p>
 <p><strong>CAUTION:</strong> Run <code>make docs-check</code> and <code>mkdocs build --strict</code> before you
 publish a version. Broken relative links or incorrect <code>mike</code> aliases break
 documentation navigation.</p>
-<p><strong>NOTE:</strong> The <code>mkdocs.yml</code> file sets <code>mike</code> to <code>alias_type: redirect</code> for a
+<p><strong>NOTE:</strong> The <code>mkdocs.yml</code> file sets <code>mike</code> to <code>alias_type: copy</code> for a
 static Apache web server.</p>
 <h2 id="procedure">Procedure<a class="headerlink" href="#procedure" title="Permanent link">&para;</a></h2>
 <h3 id="step-1-install-documentation-dependencies">Step 1: Install Documentation Dependencies<a class="headerlink" href="#step-1-install-documentation-dependencies" title="Permanent link">&para;</a></h3>
@@ -3977,7 +4037,7 @@ static Apache web server.</p>
 <p>Open the GitHub Actions tab and select <code>.github/workflows/docs-deploy.yml</code>.</p>
 </li>
 <li>
-<p>Start <code>workflow_dispatch</code> with target <code>version</code> (for example <code>2.9.4</code>),
+<p>Start <code>workflow_dispatch</code> with target <code>version</code> (for example <code>2.9.5</code>),
    <code>alias</code> (<code>latest</code>), and <code>set_default</code>.</p>
 </li>
 <li>
@@ -3991,7 +4051,7 @@ static Apache web server.</p>
    directory:</li>
 </ol>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>git<span class="w"> </span>fetch<span class="w"> </span>origin<span class="w"> </span>docs-site:docs-site<span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nb">true</span>
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>mike<span class="w"> </span>deploy<span class="w"> </span>--branch<span class="w"> </span>docs-site<span class="w"> </span>--update-aliases<span class="w"> </span><span class="m">2</span>.9.4<span class="w"> </span>latest
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>mike<span class="w"> </span>deploy<span class="w"> </span>--branch<span class="w"> </span>docs-site<span class="w"> </span>--update-aliases<span class="w"> </span><span class="m">2</span>.9.5<span class="w"> </span>latest
 <a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>mike<span class="w"> </span>set-default<span class="w"> </span>--branch<span class="w"> </span>docs-site<span class="w"> </span>latest
 </code></pre></div>
 <ol>
@@ -4026,13 +4086,13 @@ alias immediately:</p>
 <ol>
 <li>Delete the broken version directory from the <code>docs-site</code> branch:</li>
 </ol>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>mike<span class="w"> </span>delete<span class="w"> </span>--branch<span class="w"> </span>docs-site<span class="w"> </span><span class="m">2</span>.9.4
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>mike<span class="w"> </span>delete<span class="w"> </span>--branch<span class="w"> </span>docs-site<span class="w"> </span><span class="m">2</span>.9.5
 </code></pre></div>
 <ol>
 <li>Point the <code>latest</code> alias back to the previous healthy version (for example
-   <code>2.9.3</code>):</li>
+   <code>2.9.4</code>):</li>
 </ol>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>mike<span class="w"> </span>deploy<span class="w"> </span>--branch<span class="w"> </span>docs-site<span class="w"> </span>--update-aliases<span class="w"> </span><span class="m">2</span>.9.3<span class="w"> </span>latest
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>mike<span class="w"> </span>deploy<span class="w"> </span>--branch<span class="w"> </span>docs-site<span class="w"> </span>--update-aliases<span class="w"> </span><span class="m">2</span>.9.4<span class="w"> </span>latest
 <a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>mike<span class="w"> </span>set-default<span class="w"> </span>--branch<span class="w"> </span>docs-site<span class="w"> </span>latest
 <a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>git<span class="w"> </span>push<span class="w"> </span>origin<span class="w"> </span>docs-site
 </code></pre></div>

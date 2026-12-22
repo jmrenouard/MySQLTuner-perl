@@ -76,7 +76,7 @@
   <meta name="twitter:description" content="High-performance MySQL, MariaDB, and Percona Server tuning and diagnostic advisor">
   <meta name="twitter:image" content="https://mysqltuner.lightpath.fr/latest/assets/images/mtlogo.png">
   
-  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "MySQLTuner", "alternateName": "ADR-001 Single-File Perl Architecture - MySQLTuner Documentation", "applicationCategory": "DeveloperApplication", "operatingSystem": "Linux, macOS, Unix", "softwareVersion": "2.9.4", "url": "https://mysqltuner.lightpath.fr/latest/04-explanation/design-decisions/adr-001-single-file-zero-dependency/", "description": "High-performance MySQL, MariaDB, and Percona Server tuning and diagnostic advisor", "image": "https://mysqltuner.lightpath.fr/latest/assets/images/mtlogo.png", "license": "https://www.gnu.org/licenses/gpl-3.0.html", "sameAs": "https://github.com/major/MySQLTuner-perl", "author": {"@type": "Person", "name": "Major Hayden"}, "contributor": {"@type": "Person", "name": "Jean-Marie Renouard"}}</script>
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "MySQLTuner", "alternateName": "ADR-001 Single-File Perl Architecture - MySQLTuner Documentation", "applicationCategory": "DeveloperApplication", "operatingSystem": "Linux, macOS, Unix", "softwareVersion": "2.9.5", "url": "https://mysqltuner.lightpath.fr/latest/04-explanation/design-decisions/adr-001-single-file-zero-dependency/", "description": "High-performance MySQL, MariaDB, and Percona Server tuning and diagnostic advisor", "image": "https://mysqltuner.lightpath.fr/latest/assets/images/mtlogo.png", "license": "https://www.gnu.org/licenses/gpl-3.0.html", "sameAs": "https://github.com/major/MySQLTuner-perl", "author": {"@type": "Person", "name": "Major Hayden"}, "contributor": {"@type": "Person", "name": "Jean-Marie Renouard"}}</script>
   
   
   <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "a3d57e237dbd4958b0d6b80129e00cf4"}'></script>
@@ -1685,6 +1685,8 @@
       
         
       
+        
+      
     
     
     
@@ -1737,6 +1739,34 @@
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
             
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../03-reference/releases/v2.9.5/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    v2.9.5
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
               
             
               
@@ -3316,6 +3346,8 @@
       
         
       
+        
+      
     
     
     
@@ -3537,6 +3569,34 @@
     
   
     ADR-002 Versioned Documentation Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr-003-multilingual-documentation-strategy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-003 Multilingual Documentation Strategy
   
 
     
@@ -3826,9 +3886,14 @@
 air-gapped, or ephemeral Linux, BSD, Solaris, AIX, macOS, and Windows hosts. On
 those systems, installing compilers, CPAN toolchains, or third-party runtime
 packages is prohibited or impractical.</p>
-<p>MySQLTuner's core mission requires a tool that can be copied as a single
-artifact onto any target host and audited directly by security teams before
-execution.</p>
+<p>MySQLTuner's core mission requires a single portable artifact. Operators copy
+the script onto any host, and security teams audit it before execution.</p>
+<pre class="mermaid"><code>flowchart LR
+    Core["mysqltuner.pl&lt;br/&gt;(Single File + Perl Core Only)"]
+    Core --&gt;|"execute_system_command()"| DB["mysql / mariadb CLI&lt;br/&gt;(Local, SSH, or Container)"]
+    MCP["build/mcp_server.py&lt;br/&gt;(Isolated Python stdlib Wrapper)"]
+    MCP --&gt;|"--agent-json"| Core</code></pre>
+<p><img alt="Single-file architecture boundaries" src="../../../assets/diagrams/adr-001-architecture-boundary.png" /></p>
 <h2 id="options-considered-and-trade-offs">Options Considered and Trade-Offs<a class="headerlink" href="#options-considered-and-trade-offs" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
